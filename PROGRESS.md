@@ -1,0 +1,520 @@
+# MathMentor — bootstrap progress
+
+Status: F2a-R applied — false mastery unlock closed; wrong-vs-unverified semantics corrected.
+Tests green (354 passed / 1 warning, full pytest suite; 14 isolated Edge e2e tests).
+Checkpoint BASE-01: safe local source snapshot created for interruption recovery — no release sign-off.
+
+## Done this increment
+- Data file `data/curriculum/cbse-041-2026-27.graph.json` created:
+  - Profile: `cbse-041-2026-27` (CBSE Class XI Mathematics, 2026-27), source URL = official PDF.
+  - 2 playable skills (engine-authored, original beginner content), each with a checkpoint
+    over **10 fresh generated questions** (seeds 1–10) requiring **8/10** correct:
+    `sn.counting` (count_items, spec 2–20 counters) and `sn.equal_groups`
+    (equal_groups, per-group 2–9, groups 2–5, prerequisite `sn.counting`).
+  - 7 pending skills, honest CBSE-derived entries (not invented full mapping, not marked
+    playable): Unit I Sets, Unit II Permutations & Combinations, Unit II Binomial Theorem,
+    Unit III Straight Lines, Unit IV Limits & Derivatives, Unit V Statistics, Unit V
+    Random experiments (formative-only, non-required). Pending skills carry source
+    `{profile: cbse-041-2026-27, year: 2026, section: Class XI - Unit N, page: null,
+    formative_only: bool, required: bool}` — no page numbers or invented provenance.
+- `tests/test_grading.py`: fixed the contradictory tolerance assertion. |3.4−3.5|=0.1 is
+  **inclusive-correct** at tolerance 0.1 (new inclusive test); a genuine outside case at
+  tolerance 0.05 is now asserted incorrect. Grading contract unchanged.
+- `.gitignore` (venv, pycache, pytest cache, scratch).
+- `PROGRESS.md` (this file).
+
+## Validation
+- `.venv/Scripts/python.exe -m pytest` → **55 passed** (exit 0).
+- Graph loads via `load_default_graph()`; coverage report: 9 total / 2 playable / 7 pending;
+  formative-only pending: `sn.unit-v.random-experiments`.
+
+## Notes / risks
+- Pending skills are placeholders for syllabus coverage — **not** a full CBSE mapping.
+  Pages are deliberately null (PDF page numbers not verified); `formative_only` flag on the
+  CBSE "assessed only formatively" list was applied only to the random-experiments entry;
+  other formative-only PDF items (e.g. Unit II induction, Unit III section formula) are
+  intentionally not invented as pending skills.
+- Playable skills are original engine-authored content, not syllabus items (source: null).
+- `.venv/`, `.pytest_cache/`, `src/mathmentor/__pycache__/`, `tests/__pycache__/` are local
+  artifacts, ignored by `.gitignore`. Not committed yet; review pending.
+- Other docs/FastAPI layer intentionally deferred to follow-on.
+
+## Next steps (follow-on)
+- Review and commit; then build docs/FastAPI/SQLite layer (separate increment).
+
+
+## F2a-R increment (this change)
+- Defect closed: arbitrary correct practice (incl. hinted) used to unlock mastery via
+  `verified_count >= checkpoint.min_correct`. `mastered()` now **fails closed** —
+  always `False` — until real checkpoint persistence lands. No new mastery may be
+  derived from practice attempts (no shortcut). `due_reviews` is a placeholder, NOT
+  real scheduling: it still lists eligible playable skills not yet mastered (which
+  always includes eligible skills, since mastery is never granted), each entry marked
+  `"placeholder": True`. `verified_count` is diagnostic-only, never a mastery gate.
+- Wrong vs unverified semantics (migration `0002_add_graded.sql`):
+  - `graded = 1` when the grader saw the answer (parsed), right or wrong.
+  - `verified = 1` only when parsed AND correct (verified correct).
+  - Unparseable answer: `parsed = null`, `graded = 0`, `verified = 0` — unverified.
+  - Existing rows backfilled: `graded = 1 WHERE parsed IS NOT NULL`.
+- Hints: assistance changes only when help is actually revealed (one progressive hint
+  level per successful hint POST). The reveal is atomic with the persisted update
+  (cursor rowcount checked; a non-in-progress attempt raises instead of claiming
+  help). Hints themselves are engine-authored generic content, unchanged.
+- Tests: the old "8 verified correct practice unlocks equal_groups" test is replaced
+  by `test_practice_never_unlocks_mastery_unaided_or_hinted`; wrong/unparseable/correct
+  tests now assert the `graded` distinction; migration count 1 → [1, 2].
+
+## Validation (F2a-R)
+- `.venv/Scripts/python.exe -m pytest -o addopts=` → **84 passed** (exit 0).
+
+## F2c-R increment (this change): launcher repair + browser slice verification
+- **Launch.ps1 rewritten** (old one bound 3000/8000, shared stdout/stderr log file, no child-exit detection, no proxied check):
+  - Ports selectable (`-FrontendPort`, `-BackendPort`, default 3100/8010); busy ports fall back to the next free loopback port and the actual pair is recorded. Port 3000 was already occupied by another service — it was left untouched; the frontend now runs on 3100, backend per the actual pair (8012 this run, since 8010/8011 held session orphans).
+  - Separate per-process stdout/stderr logs: `.scratch/{backend,frontend}.{stdout,stderr}.log`.
+  - Child-exit detection: `Wait-For` fails fast (with last log lines) on process exit or timeout; only children started by the launcher are ever stopped.
+  - Direct + proxied readiness: backend `/api/health`, frontend `/`, then `/api/health` **through the Next rewrite** — all required before exit 0.
+  - `-NoBrowser` switch to skip the Edge launch; `-Build` to force a frontend rebuild.
+  - Script is ASCII-only (no BOM) so PowerShell 5.1 parses it — legacy em-dashes made the file illegible to the parser and killed the launch in earlier runs.
+- **Frontend config/scripts** (`frontend/next.config.js`, `frontend/package.json`): default backend origin 8010 (env-overridable), dev/start bind 3100, `e2e` script added. `next.config.js` runtime `MATHMENTOR_BACKEND_ORIGIN` override remains supported.
+- **One e2e test** (`frontend/e2e/journey.spec.ts`, Edge channel): desktop + mobile landing load, lesson → practice → wrong-answer feedback, proxy health check. **4 passed.**
+- **.gitignore**: added `frontend/test-results/`, `frontend/playwright-report/`.
+- `tests/test_api.py` untouched — migration expectations `[1,2,3]` are current.
+
+## Validation (F2c-R)
+- `Launch.ps1 -NoBrowser` from arbitrary cwd: **exit 0**; both readiness checks + proxy check pass.
+- `.venv/Scripts/python.exe -m pytest -p no:warnings` → **115 passed** (exit 0)
+- `npm run build` → **exit 0** (static prerender, 4/4 pages)
+- `npx playwright test` (Edge) → **4 passed**
+- Landing HTML + proxied `/api/health` + direct `/api/health` all verified 200 against the running stack
+
+## Notes / pending
+- Orphaned backends from this session's first two launch attempts are still listening on **8010 (PID 21008)** and **8011 (PID 21080)**. They were started by the launcher during this session; stopping them needs an explicit user action (`stop-process -Id 21008,21080`) and is pending consent.
+- Currently serving stack: frontend PID 32072 on 3100 → backend PID 15356 on 8012.
+
+## F2d-1 increment (this change): deterministic review policy + budget rules
+
+- New pure module `src/mathmentor/review.py` (no DB, no clock, no RNG — every
+  `now` is passed in; caller stores the schedule later):
+  - `INTERVALS_DAYS = (1, 3, 7, 14, 30)` — strictly increasing, exactly one per
+    interval index.
+  - `CAPACITY_MINUTES = (15, 30, 60, 90, 120)`, default `60`. Any other
+    capacity raises `ValueError`.
+  - Evidence kinds: `independent_correct` (verified-correct AND unaided),
+    `hinted` (verified-correct but hinted), `wrong` (parsed, incorrect),
+    `unverified` (unparseable/ungraded).
+  - `apply_evidence(schedule, kind, now)` — pure and total:
+    - `independent_correct`: index advances by one (saturating at 4);
+      due_date = today + `INTERVALS_DAYS[new index]`.
+    - `wrong`: index resets to 0; due_date = today + 1 day.
+    - `hinted` / `unverified`: index and due_date are **preserved unchanged**
+      — they cannot advance and never move the skill out of its due spot, so it
+      stays due for retry exactly as it was.
+  - `new_schedule(skill_id, now)`: fresh skill due today (UTC), index 0.
+  - `is_due(schedule, today)`: UTC date comparison (`due_date <= today`).
+  - All timestamps are UTC-aware; naive timestamps raise `ValueError`. ISO-8601
+    strings with `Z`/offsets are normalized to UTC; canonical output is
+    `'YYYY-MM-DDTHH:MM:SSZ'`.
+  - `ReviewSchedule` (frozen dataclass: skill_id, interval_index, due_date,
+    last_evidence_utc, last_kind) — validated in `__post_init__`.
+  - `plan_daily(candidates, now, capacity_minutes=60)` — pure capacity-limited
+    **daily plan**, due-only, stable-ordered:
+    - Excludes `eligible=False`, `mastered=True`, and `due_date > today`.
+    - Orders stably by `(due_date, skill_id)`.
+    - Fills greedily in that order until remaining capacity fits; the rest go
+      to `deferred` (same stable order, not dropped, not silently re-ordered).
+    - `used_minutes` / `remaining_minutes` are derived; `date` is today (UTC).
+    - `learning_slots` is **always `()`** in this increment: no new-learning
+      slots are ever allocated. When no eligible due skill exists, the plan is
+      empty and no learning slots are fabricated. A learning tier, if added in
+      the follow-up, must allocate slots only when an eligible skill exists.
+  - `PlanCandidate` / `PlanSlot` / `DailyPlan` — frozen value objects with
+    strict validation (strict `YYYY-MM-DD` dates, positive integer minutes,
+    bools, non-empty skill ids, duplicate-skill_id rejection).
+- New tests `tests/test_review.py` (46 tests): constants, UTC parsing
+  (Z/offset/normalization, naive rejection), schedule advances/saturation
+  (index 1→3 days … index 4→30 days, capped), wrong-reset-to-1-day,
+  hinted/unverified preservation (fresh and post-advance), invalid kinds/dates
+  raising, plan eligibility/mastery/due filtering, stable ordering +
+  tie-breaking, capacity fills + deferred overflow, exact fit, smallest and
+  largest capacities, empty-plan budget, no-learning-slots invariant,
+  determinism across calls.
+- **Not touched**: `store.py`, `api.py` (due_reviews placeholder unchanged —
+  `F2d-1` ships policy + tests only; wiring into the store/API is the
+  follow-on).
+
+## Validation (F2d-1)
+- `.venv/Scripts/python.exe -m pytest -o addopts=` → **161 passed** (115
+  previous + 46 new), exit 0.
+
+## F2d-1 contract for the API/SQLite follow-up
+- The caller owns the store. Suggested follow-up shape (NOT implemented):
+  - Persist one `ReviewSchedule` per skill (columns: skill_id PK,
+    interval_index INTEGER 0..4, due_date TEXT YYYY-MM-DD, last_evidence_utc
+    TEXT, last_kind TEXT) and apply `apply_evidence(schedule, kind,
+    submitted_at)` atomically at attempt-submission time (a single pass of the
+    evidence mapper: verified+unaided→independent_correct, verified+hinted→
+    hinted, graded+wrong→wrong, unparseable→unverified).
+  - `due_reviews` on the store should be replaced by a real query over the
+    review table (due_date <= today), then `plan_daily(...)`.
+  - No sample code is included here; this is the contract to implement.
+
+## F2d-2 increment (this change): persisted spaced reviews, budgeted plan
+
+- Migration `0004_reviews.sql`: `attempts.attempt_kind TEXT NOT NULL DEFAULT 'practice' CHECK (attempt_kind IN ('practice','review'))` + `review_schedules(skill_id TEXT PRIMARY KEY, interval_index INTEGER 0..4, due_date TEXT, last_evidence_utc TEXT, last_kind TEXT, seeded_at TEXT)` + index on due_date. `attempts.attempt_kind` defaults to `practice`, so all existing rows are ordinary practice.
+- Store (`store.py`):
+  - Seeding: one schedule per playable skill with passing checkpoint/confirmation evidence — persisted atomically inside `submit_checkpoint` on pass (same transaction as the grade) and backfilled idempotently on startup (`ensure_review_schedules`) for legacy passes. First review is seeded due tomorrow (UTC), interval 0.
+  - `due_reviews()` replaced with a real query: due schedules (`due_date <= today`), each annotated with `eligible`/`lock_reason`/`mastered`/`reason: "due_for_review"`.
+  - `plan_daily(capacity_minutes)` wrapper: real due-only budgeted plan via `review.plan_daily(..., include_mastered=True)` over the schedules (mastered skills stay scheduled; mastery never revoked).
+  - `start_review(skill_id)`: same prerequisite gate as practice + persisted schedule present + `due_date <= today`; otherwise `ReviewNotDueError`. Creates `attempt_kind='review'`.
+  - `submit_review(attempt_id, raw_answer)`: kind-guard (practice attempts rejected), one-shot, empty-answer rejection; grade + schedule update happen in **one transaction** — evidence mapped (verified+unaided→`independent_correct`, verified+hinted→`hinted`, graded+wrong→`wrong`, unparseable→`unverified`), `apply_evidence(schedule, kind, now)`, schedule persisted in the same `with conn:` block.
+  - `submit_attempt` rejects review attempts (`WrongAttemptKindError`); ordinary practice never alters schedules.
+  - `due` reviews for pending/locked skills are surfaced with `eligible:false` / lock_reason but never startable (`start_review` 403s).
+- API (`api.py`): `/api/state` now returns real `due_reviews`; new `POST /api/reviews/{skill_id}` (start), `POST /api/reviews/{attempt_id}/submit` (submit; returns attempt + schedule + mastered + checkpoint summary), `GET /api/plan?minutes=60` (budgeted slots/deferred with mastered flags + used/remaining minutes). Responses exclude private data (no answer literal, seed, or internal parse outcome — `parsed` is omitted from the review submit response).
+- `tests/test_review_api.py` (25 tests): seeding on pass (checkpoint + confirmation), practice-never-seeds, practice-never-alters, restart persistence + idempotent backfill, start gating (not-yet-due 409, unknown 404, pending 403, wrong-kind 422 both directions), independent-correct advance (interval 1, due +3d), hinted preservation (due preserved), wrong reset (interval 0, due +1d), unverified preservation, one-shot, atomicity (missing schedule → attempt stays in_progress), `/api/state` due list with reason + privacy check, `/api/plan` empty/invalid/mastered-inclusion/budget-deferral, payload privacy.
+- `tests/test_api.py`: migration assertions updated `[1,2,3]` → `[1,2,3,4]`; stale placeholder `due_reviews` test replaced with fresh-DB empty-due-list contract (behavioral cases in test_review_api.py).
+- Frontend **not** touched (not in scope): `frontend/lib/api.ts` still declares the old placeholder due_reviews shape with `placeholder: boolean`, and `frontend/app/page.tsx` still shows a "Due reviews are a placeholder" notice. `/api/state` now returns real schedule entries (different fields); the frontend will need a follow-up pass to consume/refresh that notice.
+
+## Validation (F2d-2)
+- `.venv/Scripts/python.exe -m pytest -o addopts=` → **186 passed** (161 prior + 25 new), exit 0.
+
+## F2e increment (this change): checkpoint + scheduled reviews exposed in the browser
+
+Frontend-only increment (no backend changes). The app consumed the real F2d-2 contracts instead of the old placeholder shapes.
+
+- `frontend/lib/api.ts`: real contracts — `DueReviewEntry` (real `/api/state` shape: `due_date`, `interval_index`, `mastered`, `eligible`, `lock_reason`, `last_kind`, `reason`), `CheckpointStartResponse` / `CheckpointResultResponse` (10-question checkpoint + per-question correctness), `ReviewStartResponse` / `ReviewSubmitResponse`, `PlanResponse` (`slots` / `deferred` / `used_minutes` / `remaining_minutes`).
+- `frontend/app/page.tsx`:
+  - **Scheduled reviews section** (replaces the placeholder notice): lists real due reviews from `/api/state` with due date, interval, mastered tag, and a `Review now` button (only when eligible); locked/pending entries are shown with their lock reason and are never startable.
+  - **Today's review plan card** from `GET /api/plan?minutes=60`: date, used/remaining minutes, slots (10 min each, mastered flag), deferred (over budget) list. Empty state shown honestly.
+  - **Lesson view**: new `Start checkpoint` and `Start confirmation` buttons (same lesson, same prereq gate); checkpoint copy shows the 8/10 requirement; the server guard message (e.g. confirmation must start on a strictly later UTC date than the passing checkpoint) renders verbatim in the lesson's error notice.
+  - **Checkpoint view**: full multi-question form (one input per question, numeric inputMode, Enter submits), per-question score list, pass/fail result (score, min_correct, mastered, application flag), and — after a pass — the honest note that a review is scheduled for tomorrow (UTC) and confirmation must start a later UTC day. `Start again` restarts the same kind.
+  - **Review view** (due reviews): dedicated review attempt (same layout as practice), hint support with the honest caveat that a hinted answer does not advance the schedule, and the result card showing correct/verified/graded, the updated schedule (next due date + interval + last evidence kind), and that mastery still requires a passing checkpoint (and a later-day confirmation) — review/checkpoint evidence never issues mastery by itself.
+  - Plan/schedule refresh after review submission.
+- Review plan capacities: plan slots reference the server-measured minutes (10 min/review; 60 min default budget) — never client-invented.
+- No inference/settings changes; no commits.
+
+## Validation (F2e)
+- `npm run build` → exit 0 (compiled successfully; static prerender 4/4).
+- `.venv/Scripts/python.exe -m pytest -q` → **186 passed** (backend untouched).
+- Edge / Playwright (isolated temporary SQLite stack, free loopback ports, temp frontend build; shared `.next` never touched):
+  - checkpoint: start + wrong-answer submit → feedback + per-question marks (1.2s)
+  - checkpoint: start + correct-answer submit → `Checkpoint passed ✓` + "review is scheduled for tomorrow (UTC)" (368ms)
+  - confirmation start refused same-day → server guard message rendered (`.error-note` "later UTC date") (210ms)
+  - scheduled review: due review start + correct submit via keyboard Enter (342ms)
+  - mobile (375×667): review view fits (scrollWidth ≤ 377) (325ms)
+  - **5/5 passed** (full output: `npx playwright test checkpoint-review.spec.ts`)
+
+## Notes / risks (F2e)
+- `frontend/e2e/stack.ts` (new) boots a temp-directory frontend (junctioned `node_modules`), builds it against the isolated backend origin, and restores nothing (no shared `.next` touched). A leftover empty `.scratch/e2e-*` dir from an early failed run may remain (deletion blocked pending user consent).
+- `frontend/test-results/` (e2e error contexts) is gitignored, as before.
+- The live production frontend (PID 32072 on 3100) was left untouched. Note: `npm run build` during this increment replaced `frontend/.next` out from under the running process — the served page is now stale (`page-*.js` 400) and the `.pill` never reaches "live". The journey suite against the live stack therefore fails until the frontend process is restarted (kill + `next start -p 3100`, or `Launch.ps1 -NoBrowser`) — restart requires explicit user approval, so it was not performed. This is an environment-state caveat, not a code defect.
+- The journey suite (4 tests against the default live stack) was not green in this session for that reason; the new isolated-stack suite is the green signal for this increment.
+- Review/checkpoint UIs are built but untested against the real production stack (blocked by the stale frontend above); the isolated-stack tests exercise the same flows end-to-end.
+
+## F3a increment (this change): bounded exact symbolic grading core
+
+- New module `src/mathmentor/symbolic.py`: bounded, exact, deterministic one-variable
+  rational polynomial expression equivalence backed by SymPy (exact rational arithmetic),
+  with **no** `sympify` / `parse_expr` — every expression is built from a hand-written,
+  allowlisted tokenizer + recursive-descent parser.
+- **Bounded**: input ≤ 200 chars; ≤ 64 AST nodes; ≤ 30 polynomial degree; exponents
+  0..20; literals ≤ 12 int digits + ≤ 12 fraction digits; nested denominators recursed
+  with the same budgets.
+- **Grammar** (single variable `x`): `expression := term (('+'|'-') term)*`,
+  `term := factor (('*'|'/') factor)*`, `factor := unary-minus-then-atom ('^' int)?`,
+  `unary := '-' unary | '+' unary | atom`, `atom := number | x | '(' expression ')'`.
+  Unary minus binds looser than exponentiation (`-x^2` == `-(x^2)`); multiplication is
+  explicit only; chained exponents rejected; decimals/exponents must be integer literals.
+- **Exclusions preserved**: equivalence requires (a) identical rational functions
+  (exact `together`/`fraction`/`expand` difference == 0) AND (b) identical sets of real
+  excluded points computed from the **original** denominators (nested `/` nodes included) —
+  never from a cancelled form. Points where any denominator subtree vanishes (real roots
+  of its numerator) or is itself undefined (its own denominators) are excluded.
+- **Wrong vs unsupported**: `status ∈ {equivalent, wrong, unsupported}`; `correct` is True
+  iff equivalent. `wrong` = both sides parsed and compared, and genuinely differ (as
+  functions or in exclusions). `unsupported` = either side failed validation/bounds, a
+  denominator is structurally degenerate (zero/undefined), or the comparison cannot be
+  done honestly — never silently "wrong". Both sides are treated symmetrically and
+  `compare_expressions` never raises.
+- Exact roots via pinned SymPy 1.14.0 `Poly.all_roots()`, real-only (`is_real is True`),
+  deduplicated, exact algebraic numbers kept as `CRootOf`/`sqrt`/rational; a root whose
+  reality cannot be determined raises → unsupported (never guessed).
+- Results surface both exclusion sets (as sorted exact strings) for tests/diagnostics.
+- `parse_expression` is the strict raising entry point (raises `ExpressionError`) for
+  trusted callers; `compare_expressions` is the total, never-raising entry point.
+- New dependency: `sympy==1.14.0` (project-local `.venv`, added to `requirements.txt`).
+- No API wiring, no inference/settings changes; no commits.
+
+## Validation (F3a)
+- New focused tests `tests/test_symbolic.py` (48 tests): identity/rearrangement/factorization,
+  rational-function regroupings, flagship exclusion-preservation cases (`(x^2-1)/(x-1)` vs
+  `x+1`, `x/x` vs `1`, `0/(x-1)` vs `0`, `(x+1)/(x+1)` vs `1`, nested-denominator exclusions,
+  `(x^2*x^2...)`, high-degree `x^5` denominator exclusions), wrong-vs-unsupported symmetry
+  and never-raising, bounds (length/nodes/degree/exponent/digits/grammar), whitespace,
+  exact decimals, precedence, left-associative subtraction.
+- `.venv/Scripts/python.exe -m pytest` → **234 passed** (186 prior + 48 new), exit 0.
+
+## F2f increment (this change): restore running stack, verify complete browser suite
+
+- **Identity verified before any stop**: PID 32072 (frontend `next start -p 3100`),
+  PID 15356 (live backend `uvicorn --port 8012`), PID 21008 (orphaned backend
+  `--port 8010`), PID 21080 (orphaned backend `--port 8011`) — all F:\MathMentor
+  processes, no unrelated services. All four stopped; all four ports confirmed free.
+- **Restart** via `Launch.ps1 -NoBrowser` (exit 0): frontend 3100 (as requested) now
+  backed by backend 8010 (as requested) under backend PID 14736 (child 2220) and
+  frontend PID 21032. Stale frontend-out-from-under-process caveat (F2e) closed.
+- **Direct + proxy readiness**: all 200 (direct `/api/health` 8010; `/` 3100;
+  proxied `/api/health` through the Next rewrite).
+- **All Edge tests** (`npx playwright test`): **9 passed** in 12.6s (2 workers) — 4 live
+  journey (desktop landing, mobile landing, practice wrong-answer feedback, proxy health)
+  + 5 isolated checkpoint-review (wrong-answer, correct-pass, same-day confirmation guard,
+  due review via keyboard, mobile review flow).
+- **Full pytest**: `.venv/Scripts/python.exe -m pytest -o addopts=` → **234 passed**
+  (exit 0, 10.7s).
+- **Fix applied (test-stack/launcher scope)**: stale comment in
+  `frontend/e2e/checkpoint-review.spec.ts` corrected — the suite builds its frontend in a
+  temp dir and never backs up/restores the shared `.next`. No other defects found;
+  no Launch.ps1, frontend config, or production code changed.
+- **Verified launcher stop semantics** on a throwaway instance: killing the backend
+  root PID terminates the child server process too (no orphaned listener). The
+  F2c-R orphaned backends were leftover residue from earlier runs, not a launcher
+  defect.
+
+### Validation (F2f)
+- Launch.ps1 exit 0; direct + proxied readiness 200s; Edge 9/9; pytest 234/234.
+
+### Notes / risks
+- `.scratch/e2e-6dbv2k` empty leftover dir still present; deletion pending user consent.
+- Live stack left running (not stopped after verification) per restore-the-stack intent.
+- `frontend/test-results/` remains gitignored; no commits made.
+
+## F2g increment (this change): persisted beginner placement diagnostic
+
+- **Migration `0005_diagnostics.sql`**: `diagnostic_runs` (id, kind `start`|`reassess`, status `in_progress`|`completed`, created_at/started_at/completed_at) + `diagnostic_questions` (run_id, position, skill_id, tier, tier_name, family, prompt, answer_value [private], seed [private], correct, graded, verified, created_at, submitted_at) + index on run_id.
+- **New pure module `src/mathmentor/diagnostic.py`**:
+  - `DIAGNOSTIC_SCOPE = ("sn.counting", "sn.equal_groups")`, 3 tiers each (easy/medium/hard) with engine-authored bounds inside the graph spec (counting: easy 2–5, medium 6–12, hard 13–20; equal_groups: easy 2–4 per group with 2–3 groups, medium 4–6 with 3–4, hard 6–9 with 4–5). First question is deliberately the manageable counting item (≤5 counters).
+  - `generate_questions`: full 6-question sequence, fresh server-side seeds, distinct prompts per run, tier bounds validated against the graph spec (`DiagnosticError` on any mismatch).
+  - `current_position`: the only question that may be answered — skips skills whose assessment is already ended (strength/gap), so a failed skill never exposes harder tiers. Partial skills advance in tier order.
+  - `evaluate_skill` / `evaluate_run`: per-skill outcome `strength` (all tiers correct) / `gap` (failed tier + reason `wrong`|`unverified`) / `partial` (some passed, some pending) / `not_assessed` (zero attempted); run-level strengths/gaps/not-assessed/partial lists.
+- **Store** (`store.py`): `start_diagnostic(kind)` (kind = `start`|`reassess`, explicit), `diagnostic(run_id)` (private view), `latest_diagnostic()`, `answer_diagnostic_question(run_id, raw_answer)` — one-shot, current-step only, one transaction for grade + completion detection (run auto-completes when no current step remains). Mastery, reviews and unlocks are never touched by the diagnostic.
+- **API** (`api.py`): `POST /api/diagnostic/start` (kind validated 422), `GET /api/diagnostic` (latest), `GET /api/diagnostic/{run_id}`, `POST /api/diagnostic/{run_id}/answer`. Public view picks explicit fields: no answer_value/seed, no pending-question prompt, no parse outcome beyond the correct/graded/verified triple.
+- **Frontend**: `lib/api.ts` types (`DiagnosticView` …); new `components/DiagnosticCard.tsx` — dedicated placement card (Start from beginning / Reassess buttons, manageable first question, evidence-gated progression, feedback line, strengths/gaps/not-assessed/partial result list with honest wording, never counts as mastery); wired into the Today view in `page.tsx`. Static build 4/4, first-load 94.3 kB.
+- **Tests**: `tests/test_diagnostic.py` (32 tests: generation bounds/distinct prompts/manageability, pure progression, outcome separation, store/API flow: completion, gap+skip, unverified, one-shot, restart-from-beginning isolation, privacy, mastery/unlock/review-seeding invariants). Migration assertion updated to `[1,2,3,4,5]`.
+
+## Validation (F2g)
+- `.venv/Scripts/python.exe -m pytest -o addopts=` → **266 passed** (234 prior + 32 new), exit 0.
+- `npm run build` → exit 0 (static prerender 4/4, first-load 94.3 kB).
+- Edge / Playwright isolated stack (`diagnostic.spec.ts`, 4 tests): start-from-beginning + wrong-answer gap + continuation (1.2s); correct answers advance to completion with strengths/gaps/not-assessed separation (713ms); explicit reassessment restarts from the beginning (379ms); mobile 375×667 fits without horizontal overflow (172ms).
+
+## Notes / risks (F2g)
+- `npm run build` replaced the shared `.next` used by the running production frontend (PID …, port 3100) — the running process will serve stale page chunks until restarted (Kill + `next start` or `Launch.ps1 -NoBrowser`); restart requires explicit user approval and was not performed. The isolated e2e path builds in a temp directory and never touches the production build or the running stack.
+- No commits made (untracked repo, as before); no live services stopped, restarted, or reconfigured.
+- The diagnostic is graph-scoped to the two playable beginner skills; adding more tiers/skills is future work (the tier/bounds validation and distinct-prompt guarantees are ready to be extended).
+- `.scratch/e2e-*` temp dirs from runs are removed on success; a leftover empty `.scratch/e2e-6dbv2k` from an earlier failed session may remain (deletion pending user consent).
+
+## Web recovery — frontend restore + test isolation (WEB-RECOVER-02)
+
+- `frontend/e2e/journey.spec.ts` moved from the live-stack default
+  (`E2E_BASE_URL` fallback, wrong-answer submit against the production DB) to
+  the same isolated temp-stack pattern as the checkpoint/review and
+  diagnostic specs (temp DB under `.scratch/e2e-*`, temp-dir build, free ports).
+  No production fallback remains.
+- Stale live stack was restored by the parent agent (identity-verified, then
+  stopped: frontend 21032 / backend 2220+14736 / duplicate 3000 stray
+  19384; rebuilt and relaunched via `Launch.ps1 -NoBrowser -Build`,
+  proxy check OK — `.scratch/recovery-frontend/launch.log`).
+- Verification (this phase, read-only live + isolated full suite): 15/15 live
+  checks (`.scratch/recovery-frontend/live-probe-output.txt`) — direct + proxied
+  health, buildId match, chunks 200, desktop/mobile hydration + live pill +
+  Continue Learning; 13/13 isolated Playwright tests, exit 0
+  (`.scratch/recovery-frontend/playwright-suite.log`).
+- Production learner DB preserved (`.scratch/mathmentor.db`, mtime 19:02).
+- No curriculum/grading/diagnostic changes; no commits made (still untracked).
+
+
+## DIAG-03 (this change): correct learner entry and readiness logic
+
+- **Root cause (readiness)**: `diagnostic.py` `current_position` only skipped the failed skill
+  itself and then exposed the dependent `sn.equal_groups` skill (position 3) even though the
+  prerequisite (`sn.counting`) was not demonstrated in the run. The frontend e2e asserted this
+  behavior ("run moves on to equal_groups", `Step 4 of 6` after a wrong first answer).
+- **Fix (`src/mathmentor/diagnostic.py`)**: added `_in_scope_prerequisites` +
+  `_prerequisite_demonstrated` — a skill is no longer exposed unless every in-scope prerequisite
+  ended the run as `strength` (all tiers correct) in THIS run. A gap/unverified prerequisite or an
+  unattempted prerequisite leaves the dependent skill untouched; it is reported `not_assessed` and
+  the run ends. Legacy stored evidence is never discarded — `evaluate_run` reports stored rows
+  honestly (never rewrites, never relabels). `current_position` gained an optional graph
+  parameter; `store.py` and `api.py` pass `self.graph`/`store.graph`.
+- **Entry point (frontend)**: `DiagnosticCard.tsx` — 'Start from beginning' is now a bypass that
+  opens the counting lesson directly (no diagnostic POST, no row); the new primary control is
+  'Try placement →' (starts a real placement run). 'Reassess' remains a new-evidence explicit
+  restart. Completed-run actions: Try placement / Start from beginning / Reassess. The in-progress
+  card shows 'Start from beginning' (bypass) + 'Reassess'. Feedback line now says the run ends.
+- **page.tsx**: `<DiagnosticCard onStartFromBeginning={() => void startLesson('sn.counting')} />`.
+- **Tests**: `tests/test_diagnostic.py` — 5 current_position assertions rewritten for the gate;
+  new tests: dependent hidden while prerequisite partial; dependent not_assessed after prerequisite
+  gap; legacy run reported honestly; completed-run reload readable; partial run keeps current step
+  in prerequisite; wrong first answer ends the run (counts: counting gap + equal_groups not_assessed);
+  reload after wrong answer; double submission rejected (409); reassess creates NEW evidence while
+  old run stays readable. `frontend/e2e/diagnostic.spec.ts` — 5 tests: wrong-answer-ends-run (gap,
+  not-assessed, no `Step 4 of 6`, DB state), correct path + reload readable, reassess, bypass opens
+  lesson with no diagnostic row, mobile overflow. `frontend/e2e/stack.ts` — added
+  `getDiagnosticRowCount`.
+
+### Validation (DIAG-03)
+- Focused: `tests/test_diagnostic.py` — **40 passed** (was 4 red, focused red captured).
+- Full pytest: **321 passed** (313 baseline + 8 new), 1 warning, exit 0 — raw log
+  `.scratch/diagnostic-readiness/raw-pytest-full.log`. Re-verified in a normal Windows
+  environment without PYTHONUTF8/PYTHONIOENCODING override — see ALG-04 verification below.
+- Isolated Edge suite (`cd frontend && npm run e2e`, per-spec isolated stack, temp DB):
+  **14 passed** (was 13), exit 0, 15.4s — raw log `.scratch/diagnostic-readiness/raw-edge-suite.log`.
+- TypeScript: `npx tsc --noEmit` clean.
+
+### Notes / risks (DIAG-03)
+- `current_position` keeps an optional graph parameter for compatibility; all graph-owning callers
+  pass it. A caller that omits the graph gets the legacy exposure rule (no gate) — this path is not
+  used by the app or tests.
+- Old completed runs remain readable via `/api/diagnostic` and `/api/diagnostic/{run_id}` (unchanged
+  payload, unchanged persistence); reassessment creates a new run — nothing is deleted or rewritten.
+- No commits; untracked repo unchanged. Live stack and learner DB untouched.
+
+
+## ALG-04 verification: expanded-form encoding + clean-environment re-run
+
+- **Scope fix**: `tests/test_symbolic_skill.py:227` (inside
+  `test_graph_rejects_symbolic_skill_with_bad_degree_bounds`) — `open("data/curriculum/cbse-041-2026-27.graph.json")`
+  now reads with explicit `encoding="utf-8"`. The graph JSON is read as UTF-8 regardless of the host
+  locale default (cp1252), not via the platform default encoding.
+- **No masking**: the re-run did NOT use `PYTHONUTF8=1`, `-X utf8`, or any code-page workaround.
+  `env -u PYTHONUTF8 -u PYTHONIOENCODING` was used instead; the recorded environment has
+  `utf8_mode=0` and locale default `cp1252`.
+- **Recorded environment (normal Windows, no overrides)**: interpreter
+  `F:\MathMentor\.venv\Scripts\python.exe`, Python 3.14.9; `sys.flags.utf8_mode = 0`;
+  locale default encoding `cp1252`; `sys.getdefaultencoding()` = `utf-8`
+  (raw: `.scratch/algebra-form/env-report.txt`).
+- **Focused test (clean env)**: `test_graph_rejects_symbolic_skill_with_bad_degree_bounds` —
+  **1 passed**, 1 warning, exit 0 — raw: `.scratch/algebra-form/raw-symbolic-test.log`.
+- **Full suite (clean env)**: `.venv/Scripts/python.exe -m pytest -o addopts= -q` — **321 passed**,
+  1 warning, exit 0, 17.01s — raw: `.scratch/algebra-form/raw-full-pytest.log`.
+- The verifier-reported single failure was exactly this encoding read; after the fix the full
+  suite is green in the normal environment. DIAG-03 changes and live data are untouched.
+
+
+## ALG-04B: prompt-scoped expanded-form grading (behavioral)
+
+- **Objective**: the `symbolic_equivalence` family authors an expanded-form intent
+  ("Expand the following algebraic expression: <factored>"); grading must reject the copied
+  factored prompt (and any unexpanded product / power of a variable-bearing sum / partial
+  expansion) while accepting equivalent expanded sums in any order, benign parentheses,
+  and rational/decimal coefficients. Every path — practice, review, checkpoint, confirmation
+  — enforces the same rule.
+- **Design**: an explicit `AnswerSpec(intent="expanded")` on the server side (contract in
+  `contracts.EXPANDED_INTENT`) — NOT a prompt-text rewrite, NOT a textual "expand" keyword,
+  NOT canonical string equality. The expanded-form check is a STRUCTURAL check over the
+  bounded AST (`symbolic.is_expanded_form`): every (nested) additive term must be a
+  monomial (constant × x-power), no x-bearing division or unexpanded product remains.
+  Wrong-form answers that are functionally equivalent keep the distinct "not fully expanded"
+  feedback — never the "different rational functions" message. Unsupported input stays
+  distinct (never wrong). The generic equivalence rule (`intent=None`) is unchanged.
+- **Graph**: `data/curriculum/cbse-041-2026-27.graph.json` — all 10 `symbolic_equivalence`
+  questions now carry `answer.intent: "expanded"` (their values are already fully expanded).
+  Graph validator rejects symbolic questions missing the intent, carrying an unsupported
+  intent value, a numeric/non-expression kind, or a non-expanded expected value.
+- **Implementation**: `contracts` (intent field + constants + validation), `symbolic`
+  (`_contains_x`, `_is_monomial_degree`, `is_expanded_form`, `compare_expanded_expressions`),
+  `grading` (`grade_expression(..., intent=)`, `grade_answer_spec` dispatch), `content`
+  (`ANSWER_INTENT_FOR_FAMILY`, symbolic question dict carries `answer_intent`), `checkpoints`
+  (transfer/confirmation/standard branch propagation + `evaluate_checkpoint`), `store`
+  (`submit_attempt`/`submit_review` rebuild the spec with the family intent — covers
+  previously issued attempts identifiable by stable skill/family), `graph` (`_is_structurally_expanded`
+  check + `_validate_question` intent validation + `AnswerSpec(intent=...)`), `api` (lesson/hint copy
+  now asks for the expanded form).
+- **Behavior tests**: `tests/test_symbolic_expanded_form.py` (new, 19 tests) — engine level
+  (canonical/reordered/grouping/rational coefficients pass; factored copies, partial expansions,
+  powers of variable-bearing sums, scaled products reject; wrong functions keep the
+  function-mismatch message; unsupported/oversized input stays unsupported; expected must be
+  expanded), graph level (10 questions carry expanded intent; bad/missing intents rejected),
+  practice/review/checkpoint/confirmation HTTP paths (factored copies rejected with form message;
+  canonical answers accepted; partial-expansion rejected; expanded checkpoint passes).
+  `tests/test_symbolic_skill.py` — the factored-copy test is now
+  `test_practice_factored_prompt_copy_scores_incorrect_with_form_message`; the canonical
+  private-key flow test was renamed to `test_practice_accepts_canonical_expanded_answer_as_correct`.
+- **Verify (clean env, no PYTHONUTF8/PYTHONIOENCODING)**:
+  - Red phase (before the engine change): `18 failed, 2 passed` (raw:
+    `.scratch/algebra-form/behavior/raw-red-focused.log`).
+  - Focused (engine + symbolic skill + checkpoints + grading): `149 passed` (raw:
+    `.scratch/algebra-form/behavior/raw-focused.log`).
+  - Full suite: **340 passed**, 1 warning, exit 0, 20.18s (raw:
+    `.scratch/algebra-form/behavior/raw-full-suite.log`).
+- `tests/test_symbolic_skill.py:227` explicit-encoding fix from ALG-04 is unchanged. No live
+  stack, live learner DB, or production build touched. No commits (untracked repo).
+
+
+## ALG-04C: scalar division + undistributed negation in expanded answers
+
+- **Defects closed** (independently found after reviewing green ALG-04B), both in
+  `src/mathmentor/symbolic.py` (`_is_monomial_degree`, `is_expanded_form`):
+  1. Every division containing x was rejected — even scalar division. `x/2` and
+     `x^2/2` are expanded rational-coefficient monomials (`(1/2)*x`, `(1/2)*x^2`).
+     The division branch now accepts a division whose (x-bearing) numerator is a
+     monomial and whose denominator is a constant, non-zero subtree — any rational
+     value (decimal literals, `1/2`, `2*3`, `1/(1/2)` etc.) evaluated exactly via a
+     new `_constant_value` helper. Variable-bearing or non-evaluable denominators,
+     or non-monomial numerators (e.g. `(x + 1)/2`), stay rejected.
+  2. `-(x + 1)` was recursively accepted although the minus has not been distributed
+     and wraps a variable-bearing sum. `is_expanded_form` now rejects a `_Neg` whose
+     operand is a variable-bearing `_Add`; a minus distributed over a single monomial
+     term (`-x`, `-(2*x)`, `-(x/2)`) stays accepted, as do natural subtraction of terms
+     (`(-x) - 1`) and nested harmless parentheses.
+- No prior test pinned either bad expectation, so no prior expectation had to be replaced.
+- **Parser re-check**: subtraction parses as `_Add((node, _Neg(term)))` and unary
+  minus as `_Neg(operand)` — both representations were retained; ordinary
+  equivalence/exclusion semantics are unchanged.
+- **Behavior tests**: `tests/test_symbolic_expanded_form.py` (+7 tests, 26 total in file):
+  scalar-division monomials accepted (incl. nested `(x/2)/3`), non-monomial numerator
+  over constant denominator rejected, variable denominators rejected, undistributed
+  minus around a sum rejected (engine-level and as a non-expanded expected value ->
+  misconfiguration), natural subtraction accepted, generic mode (intent=None) still
+  equivalent, monomial-term negation accepted.
+- **No changes** to diagnostic code/tests; diagnostic smoke run independently.
+- **Verify (clean env, no PYTHONUTF8/PYTHONIOENCODING)**:
+  - Focused RED (before fix): 4 failed, 2 passed — raw: `.scratch/algebra-form/edge-review/raw-red-focused.log`.
+  - Focused GREEN (after fix): the focused ALG-04C tests pass (6/6), raw: `.scratch/algebra-form/edge-review/raw-green-focused.log`; full test file: 26 passed, raw: `.scratch/algebra-form/edge-review/raw-focused-file.log`.
+  - Full suite: **347 passed**, 1 warning, exit 0, ~22s — raw: `.scratch/algebra-form/edge-review/raw-full-pytest.log`.
+  - Temporary-DB API smoke (fresh temp SQLite, no live DB): failed counting (wrong answer submitted) -> counting gap (reason `wrong`), equal_groups `not_assessed`, run `completed`, mastered_skills = 0, no due reviews seeded — raw: `.scratch/algebra-form/edge-review/raw-diagnostic-smoke.log`.
+
+
+## R3 increment (this change): correct chapter-level overclaim for partially delivered determinants
+
+- **Defect**: `out.grade12-ii-2` (Determinants) was reported as `verified-playable` with
+  evidence `sn.unit-ii.determinant-2x2` — the whole official chapter was implied verified
+  when only the exact 2x2 case is delivered and evidenced. `tests/test_grade12_outcomes.py`
+  pinned that wrong aggregate.
+- **Manifest** (`data/curriculum/cbse-041-2026-27.grade12-outcomes.json`):
+  - Parent status → `partial` (never `verified-playable`); parent-level evidence is now
+    empty — delivery is carried by the atomic suboutcome.
+  - 8 atomic suboutcomes nest under the parent, each preserving the parent's provenance
+    (page 7, section `Unit-II: Algebra, 2. Determinants`): `det-2x2` (verified-playable,
+    2x2 evidence only), `det-3x3`, `minors`, `co-factors`, `area-of-triangle`,
+    `adjoint-inverse`, `system-consistency`, `system-solving` (all pending, evidence-free).
+  - New top-level machine-readable `coverage_summary`: 13 outcomes / 0 verified / 1 partial /
+    12 pending; 8 suboutcomes / 1 delivered / 7 pending; `full_chapters_covered: 0`;
+    `delivered_suboutcome_ids: ["out.grade12-ii-2.det-2x2"]`.
+  - Notes rewritten: stale "exactly one verified outcome" bullet is now the partial-delivery
+    wording; provenance (source URL, pages, chapter ID, skill/checkpoint IDs) unchanged.
+- **Tests** (`tests/test_grade12_outcomes.py`): the old aggregate regression test is replaced by
+  22 focused tests — parent-partial + exact-scope pins, a real delivery-chain check
+  (playable skill + lesson + worked example + real generator + checkpoint/question resolution),
+  stored-summary vs computed-summary agreement tests, machine-read acceptance tests (zero full
+  chapters; delivered scope = 2x2 only), and negative tests (parent flip, pending-with-evidence,
+  wrong summary counts, claimed full chapter, unknown skill ref, parent-level evidence).
+- Manifest remains a data-only JSON; no engine code, no graph edits, no mastery/runtime
+  changes. Runtime learner mastery is still derived from checkpoint evidence, not authored
+  delivery. Unrelated chapters and existing skills untouched.
+
+## Validation (R3)
+
+- `env -u PYTHONUTF8 -u PYTHONIOENCODING` `.venv/Scripts/python.exe -m pytest -o addopts= -q`:
+  - Focused: `tests/test_grade12_outcomes.py` → **22 passed**, exit 0 — raw: `.scratch/coverage-audit/raw-focused-green.log`
+  - Full suite: **354 passed**, 1 pre-existing warning, exit 0, 22.7s — raw: `.scratch/coverage-audit/raw-full-suite.log`
+- Red phase (failing focused regression, before the manifest fix): **7 failed, 15 passed** — raw: `.scratch/coverage-audit/raw-red-focused.log`
+- No live DB, deployments, settings, or inference changes; no new skills; no graph changes.

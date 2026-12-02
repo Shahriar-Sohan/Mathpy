@@ -1,0 +1,747 @@
+{
+  "version": 1,
+  "profile": {
+    "id": "cbse-041-2026-27",
+    "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
+    "board": "CBSE",
+    "year": 2026,
+    "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Maths_SecP2_2026-27.pdf"
+  },
+  "strands": [
+    {
+      "id": "number-foundations",
+      "name": "Number foundations (engine-authored beginner content)"
+    },
+    {
+      "id": "unit-i",
+      "name": "Sets and Functions"
+    },
+    {
+      "id": "unit-ii",
+      "name": "Algebra"
+    },
+    {
+      "id": "unit-iii",
+      "name": "Coordinate Geometry"
+    },
+    {
+      "id": "unit-iv",
+      "name": "Calculus"
+    },
+    {
+      "id": "unit-v",
+      "name": "Statistics and Probability"
+    }
+  ],
+  "skills": [
+    {
+      "id": "sn.counting",
+      "title": "Counting objects",
+      "strand": "number-foundations",
+      "prerequisites": [],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "count_items",
+        "context": "counters",
+        "min_value": 2,
+        "max_value": 20
+      },
+      "source": null
+    },
+    {
+      "id": "sn.equal_groups",
+      "title": "Equal groups",
+      "strand": "number-foundations",
+      "prerequisites": [
+        "sn.counting"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "equal_groups",
+        "context": "counters",
+        "min_value": 2,
+        "max_value": 9,
+        "min_groups": 2,
+        "max_groups": 5
+      },
+      "source": null
+    },
+    {
+      "id": "sn.unit-ii.symbolic-equivalence",
+      "title": "Equivalent algebraic expressions",
+      "strand": "unit-ii",
+      "prerequisites": [
+        "sn.equal_groups"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "symbolic_equivalence",
+        "context": "algebraic expression",
+        "min_value": 2,
+        "max_value": 3
+      },
+      "source": null
+    },
+    {
+      "id": "sn.unit-ii.determinant-2x2",
+      "title": "2x2 determinants",
+      "strand": "unit-ii",
+      "prerequisites": [
+        "sn.unit-ii.symbolic-equivalence"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "determinant_2x2",
+        "context": "2x2 matrix",
+        "min_value": 1,
+        "max_value": 9
+      },
+      "source": {
+        "profile": "cbse-041-2026-27-grade12",
+        "year": 2026,
+        "section": "Class XII - Unit II (Algebra): 2. Determinants (2x2)",
+        "page": "7",
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-i.sets",
+      "title": "Sets (Union/intersection, subsets, universal set)",
+      "strand": "unit-i",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit I",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-ii.permutations-combinations",
+      "title": "Permutations and combinations",
+      "strand": "unit-ii",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit II",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-ii.binomial-theorem",
+      "title": "Binomial theorem",
+      "strand": "unit-ii",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit II",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-iii.straight-lines",
+      "title": "Straight lines (equations, forms)",
+      "strand": "unit-iii",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit III",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-iv.limits-derivatives",
+      "title": "Limits and derivatives",
+      "strand": "unit-iv",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit IV",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-v.statistics",
+      "title": "Statistics (measures of dispersion)",
+      "strand": "unit-v",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit V",
+        "page": null,
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-v.random-experiments",
+      "title": "Random experiments; outcomes, sample space",
+      "strand": "unit-v",
+      "prerequisites": [],
+      "status": "pending",
+      "exercise_spec": null,
+      "source": {
+        "profile": "cbse-041-2026-27",
+        "year": 2026,
+        "section": "Class XI - Unit V",
+        "page": null,
+        "formative_only": true,
+        "required": false
+      }
+    }
+  ],
+  "questions": [
+    {
+      "id": "q.count_items.1",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "12"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.count_items.2",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "11"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.count_items.3",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "12"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.count_items.4",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "11"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.count_items.5",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "6"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.count_items.6",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "5"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.count_items.7",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "20"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.count_items.8",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "7"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.count_items.9",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.count_items.10",
+      "skill_id": "sn.counting",
+      "kind": "count_items",
+      "prompt": "Count the counters: ● ● ● ● ● ● ● ● ● ● ● ●",
+      "answer": {
+        "kind": "integer",
+        "value": "12"
+      },
+      "seed": 10
+    },
+    {
+      "id": "q.equal_groups.1",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 6 counters. Divide them into 3 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "2"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.equal_groups.2",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 8 counters. Divide them into 2 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.equal_groups.3",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 12 counters. Divide them into 3 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.equal_groups.4",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 21 counters. Divide them into 3 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "7"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.equal_groups.5",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 8 counters. Divide them into 2 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.equal_groups.6",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 32 counters. Divide them into 4 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "8"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.equal_groups.7",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 45 counters. Divide them into 5 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "9"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.equal_groups.8",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 24 counters. Divide them into 4 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "6"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.equal_groups.9",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 8 counters. Divide them into 2 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.equal_groups.10",
+      "skill_id": "sn.equal_groups",
+      "kind": "equal_groups",
+      "prompt": "You have 9 counters. Divide them into 3 equal groups. How many of them are in each group?",
+      "answer": {
+        "kind": "integer",
+        "value": "3"
+      },
+      "seed": 10
+    },
+    {
+      "id": "q.symbolic_equivalence.1",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: (x + 7)*(x + 3)",
+      "answer": {
+        "kind": "expression",
+        "value": "x^2 + 10*x + 21",
+        "intent": "expanded"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.symbolic_equivalence.2",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: (x + 2)*(x + 3)*(x + 8)",
+      "answer": {
+        "kind": "expression",
+        "value": "x^3 + 13*x^2 + 46*x + 48",
+        "intent": "expanded"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.symbolic_equivalence.3",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: 2*(x + 5)*(x + 3)*(x + 9)",
+      "answer": {
+        "kind": "expression",
+        "value": "2*x^3 + 34*x^2 + 174*x + 270",
+        "intent": "expanded"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.symbolic_equivalence.4",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: (x + 1)*(x + 5)*(x + 3)",
+      "answer": {
+        "kind": "expression",
+        "value": "x^3 + 9*x^2 + 23*x + 15",
+        "intent": "expanded"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.symbolic_equivalence.5",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: (x + 6)*(x + 6)",
+      "answer": {
+        "kind": "expression",
+        "value": "x^2 + 12*x + 36",
+        "intent": "expanded"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.symbolic_equivalence.6",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: 2*(x + 7)*(x + 1)",
+      "answer": {
+        "kind": "expression",
+        "value": "2*x^2 + 16*x + 14",
+        "intent": "expanded"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.symbolic_equivalence.7",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: 2*(x + 5)*(x + 5)*(x + 2)",
+      "answer": {
+        "kind": "expression",
+        "value": "2*x^3 + 24*x^2 + 90*x + 100",
+        "intent": "expanded"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.symbolic_equivalence.8",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: 2*(x + 8)*(x + 3)*(x + 7)",
+      "answer": {
+        "kind": "expression",
+        "value": "2*x^3 + 36*x^2 + 202*x + 336",
+        "intent": "expanded"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.symbolic_equivalence.9",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: (x + 3)*(x + 6)*(x + 8)",
+      "answer": {
+        "kind": "expression",
+        "value": "x^3 + 17*x^2 + 90*x + 144",
+        "intent": "expanded"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.symbolic_equivalence.10",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "kind": "symbolic_equivalence",
+      "prompt": "Expand the following algebraic expression: 2*(x + 4)*(x + 7)",
+      "answer": {
+        "kind": "expression",
+        "value": "2*x^2 + 22*x + 56",
+        "intent": "expanded"
+      },
+      "seed": 10
+    },
+    {
+      "id": "q.determinant_2x2.1",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[5, 2], [8, 4]]",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.determinant_2x2.2",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[6, 1], [8, 5]]",
+      "answer": {
+        "kind": "integer",
+        "value": "22"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.determinant_2x2.3",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[3, 7], [8, 4]]",
+      "answer": {
+        "kind": "integer",
+        "value": "-44"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.determinant_2x2.4",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[4, 6], [7, 5]]",
+      "answer": {
+        "kind": "integer",
+        "value": "-22"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.determinant_2x2.5",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[1, 4], [2, 2]]",
+      "answer": {
+        "kind": "integer",
+        "value": "-6"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.determinant_2x2.6",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[8, 3], [5, 3]]",
+      "answer": {
+        "kind": "integer",
+        "value": "9"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.determinant_2x2.7",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[4, 7], [2, 8]]",
+      "answer": {
+        "kind": "integer",
+        "value": "18"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.determinant_2x2.8",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[6, 6], [2, 9]]",
+      "answer": {
+        "kind": "integer",
+        "value": "42"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.determinant_2x2.9",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[9, 5], [1, 6]]",
+      "answer": {
+        "kind": "integer",
+        "value": "49"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.determinant_2x2.10",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "kind": "determinant_2x2",
+      "prompt": "Compute the determinant of the following 2x2 matrix: [[9, 3], [3, 6]]",
+      "answer": {
+        "kind": "integer",
+        "value": "45"
+      },
+      "seed": 10
+    }
+  ],
+  "checkpoints": [
+    {
+      "id": "ckpt.counting",
+      "skill_id": "sn.counting",
+      "question_ids": [
+        "q.count_items.1",
+        "q.count_items.2",
+        "q.count_items.3",
+        "q.count_items.4",
+        "q.count_items.5",
+        "q.count_items.6",
+        "q.count_items.7",
+        "q.count_items.8",
+        "q.count_items.9",
+        "q.count_items.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.equal_groups",
+      "skill_id": "sn.equal_groups",
+      "question_ids": [
+        "q.equal_groups.1",
+        "q.equal_groups.2",
+        "q.equal_groups.3",
+        "q.equal_groups.4",
+        "q.equal_groups.5",
+        "q.equal_groups.6",
+        "q.equal_groups.7",
+        "q.equal_groups.8",
+        "q.equal_groups.9",
+        "q.equal_groups.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.symbolic-equivalence",
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "question_ids": [
+        "q.symbolic_equivalence.1",
+        "q.symbolic_equivalence.2",
+        "q.symbolic_equivalence.3",
+        "q.symbolic_equivalence.4",
+        "q.symbolic_equivalence.5",
+        "q.symbolic_equivalence.6",
+        "q.symbolic_equivalence.7",
+        "q.symbolic_equivalence.8",
+        "q.symbolic_equivalence.9",
+        "q.symbolic_equivalence.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.determinant-2x2",
+      "skill_id": "sn.unit-ii.determinant-2x2",
+      "question_ids": [
+        "q.determinant_2x2.1",
+        "q.determinant_2x2.2",
+        "q.determinant_2x2.3",
+        "q.determinant_2x2.4",
+        "q.determinant_2x2.5",
+        "q.determinant_2x2.6",
+        "q.determinant_2x2.7",
+        "q.determinant_2x2.8",
+        "q.determinant_2x2.9",
+        "q.determinant_2x2.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    }
+  ]
+}

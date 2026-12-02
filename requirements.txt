@@ -1,0 +1,9 @@
+# Runtime (project-local .venv)
+fastapi==0.165.0
+uvicorn==0.55.0
+
+# Tests / dev (TestClient needs httpx)
+httpx==0.29.0
+
+# Exact symbolic grading (one-variable rational polynomial equivalence)
+sympy==1.14.0

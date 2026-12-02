@@ -1,0 +1,422 @@
+"""Independent beginner checkpoint evidence (F2b).
+
+A checkpoint is a *persistent* set of ten distinct, server-generated question
+prompts derived from the skill graph's exercise spec. The private keys
+(answer literals) are stored server-side and never disclosed before scoring.
+The first submission is atomic and one-shot. Checkpoints have no hint
+mechanism. Passing requires 8/10 correct INCLUDING the application item.
+A single pass never grants mastery: mastery is granted only after a fresh
+confirmation checkpoint (a separate checkpoint identity) passes on a later
+UTC date.
+
+Layout of the ten questions:
+* Position 0 is the application item — a genuine contextual transfer
+  question for the skill (e.g. counting robot inventory and comparing
+  capacity, or equal groups in packed robot parts) with an independently
+  generated answer.
+* Positions 1..9 are standard generated questions.
+* For a *confirmation*, positions 1..9 use alternate contexts/templates (not
+  the spec's nominal context) and every prompt — including the application
+  item — must differ from the passing checkpoint's prompts.
+
+This module is pure logic and never touches the database; the Store layer
+is responsible for persistence. Tests drive the clock via injection.
+"""
+from __future__ import annotations
+
+import hashlib
+import secrets
+from typing import Any, Callable, Optional, Sequence
+
+from .content import (
+    ANSWER_INTENT_FOR_FAMILY,
+    ANSWER_KIND_FOR_FAMILY,
+    generate_question,
+    _determinant_question_dict,
+    _symbolic_question_dict,
+)
+from .contracts import AnswerSpec, ExerciseSpec
+from .errors import GraphValidationError
+from .grading import grade_answer_spec
+
+MAX_SEED = 1_000_000
+QUESTIONS_PER_CHECKPOINT = 10
+APPLICATION_POSITION = 0  # the application item is always position 0
+MIN_CORRECT = 8  # 8/10, including the application item
+MAX_GENERATION_ATTEMPTS = 200
+
+CHECKPOINT_KINDS = ("checkpoint", "confirmation")
+
+# Transfer application context (vs the spec's nominal context, e.g. counters).
+TRANSFER_CONTEXT = "robot parts"
+
+# Alternate contexts for confirmation regular questions (distinct from the
+# spec's nominal context and from the transfer context). Deliberately small:
+# the distinct-prompt guarantee must hold even when this pool is tiny.
+CONFIRMATION_CONTEXTS = (
+    "robot wheels",
+    "spare battery cells",
+    "robot sensors",
+    "spare robot arms",
+)
+
+# Alternate contexts for the symbolic_equivalence family's confirmation
+# questions (distinct from its nominal "algebraic expression" context).
+SYMBOLIC_CONFIRMATION_CONTEXTS = (
+    "lab notebook",
+    "theory draft",
+    "workshop reference",
+    "desk worksheet",
+)
+
+# Alternate contexts for the determinant_2x2 family's confirmation
+# questions (distinct from its nominal "2x2 matrix" context).
+DETERMINANT_CONFIRMATION_CONTEXTS = (
+    "inventory ledger",
+    "workshop reference",
+    "assembly manifest",
+    "spare-parts registry",
+)
+
+
+def _confirmation_context_pool(family: str):
+    if family == "symbolic_equivalence":
+        return SYMBOLIC_CONFIRMATION_CONTEXTS
+    if family == "determinant_2x2":
+        return DETERMINANT_CONFIRMATION_CONTEXTS
+    return CONFIRMATION_CONTEXTS
+
+_TRANSFER_SPARE_SLOTS = 10  # spare shelf slots generated in 1..10
+
+
+class CheckpointGenerationError(Exception):
+    """Raised when a checkpoint cannot be generated (distinct prompts)."""
+
+
+def _server_seed() -> int:
+    return secrets.randbelow(MAX_SEED)
+
+
+def _hash_int(text: str) -> int:
+    return int(hashlib.sha256(text.encode("utf-8")).hexdigest(), 16)
+
+
+def _validate_generation_spec(spec: ExerciseSpec) -> None:
+    if spec.family not in ("count_items", "equal_groups", "symbolic_equivalence", "determinant_2x2"):
+        raise GraphValidationError(
+            f"unknown exercise family {spec.family!r}; "
+            "expected one of ('count_items', 'equal_groups', 'symbolic_equivalence', 'determinant_2x2')"
+        )
+
+
+def _generate_transfer_question(
+    spec: ExerciseSpec, seed: int, *, variant: str = "standard"
+) -> dict:
+    """Genuine contextual transfer question with an independent answer.
+
+    The question transfers the skill from the spec's nominal context (e.g.
+    counters) to a fresh scenario (robot parts at a depot / in an assembly
+    workshop). It is generated with its own fresh seed and is NOT copied from,
+    or flagged within, the regular question set — its answer is derived from
+    the transfer scenario itself.
+
+    ``variant`` ("standard" | "confirmation") only diversifies the hash so a
+    confirmation's transfer item differs from the original checkpoint's.
+    """
+    _validate_generation_spec(spec)
+    if not isinstance(seed, int) or isinstance(seed, bool):
+        raise GraphValidationError("seed must be an integer")
+    answer_intent = None
+    if spec.family == "count_items":
+        h = _hash_int(f"transfer:{variant}:count_items:{seed}")
+        span = spec.max_value - spec.min_value + 1
+        inventory = spec.min_value + h % span
+        spare = 1 + (h >> 8) % _TRANSFER_SPARE_SLOTS
+        capacity = inventory + spare
+        dots = " ".join("●" for _ in range(inventory))
+        prompt = (
+            f"A robot parts depot has shelf capacity for {capacity} robot parts. "
+            f"The fresh robot parts shipment is being packed: {dots} "
+            "How many shelf slots will remain empty after the shipment is packed?"
+        )
+        value = str(spare)
+    elif spec.family == "equal_groups":
+        if spec.min_groups is None or spec.max_groups is None:
+            raise GraphValidationError(
+                "equal_groups spec requires min_groups and max_groups"
+            )
+        h = _hash_int(f"transfer:{variant}:equal_groups:{seed}")
+        span = spec.max_value - spec.min_value + 1
+        per_group = spec.min_value + h % span
+        group_span = spec.max_groups - spec.min_groups + 1
+        groups = spec.min_groups + (h >> 8) % group_span
+        total = per_group * groups
+        prompt = (
+            f"A robot parts workshop packs {total} robot parts into {groups} equal crates. "
+            "How many robot parts go into each crate?"
+        )
+        value = str(per_group)
+    elif spec.family == "symbolic_equivalence":
+        private_seed = _hash_int(f"transfer:{variant}:{spec.family}:{seed}") % MAX_SEED
+        transfer = _symbolic_question_dict(spec, private_seed, prompt_template="transfer")
+        prompt = transfer["prompt"]
+        value = transfer["answer_value"]
+        answer_intent = transfer.get("answer_intent")
+    elif spec.family == "determinant_2x2":
+        private_seed = _hash_int(f"transfer:{variant}:{spec.family}:{seed}") % MAX_SEED
+        transfer = _determinant_question_dict(spec, private_seed, variant="transfer")
+        prompt = transfer["prompt"]
+        value = transfer["answer_value"]
+    else:  # pragma: no cover - _validate_generation_spec guarantees this
+        raise GraphValidationError(f"unknown exercise family {spec.family!r}")
+    out = {
+        "kind": spec.family,
+        "prompt": prompt,
+        "answer_value": value,
+        "seed": seed,
+        "application": True,
+    }
+    if answer_intent is not None:
+        out["answer_intent"] = answer_intent
+    return out
+
+
+def _confirmation_context(spec: ExerciseSpec, seed: int) -> str:
+    """Alternate context for one confirmation (distinct from the spec context)."""
+    h = _hash_int(f"checkpoint-confirmation:context:{spec.family}:{seed}")
+    pool = _confirmation_context_pool(spec.family)
+    return pool[h % len(pool)]
+
+
+def _generate_confirmation_question(
+    spec: ExerciseSpec, seed: int, context: str
+) -> dict:
+    """Alternate-context/template question for a confirmation.
+
+    Mirrors the standard generation bounds and determinism but uses the
+    alternate context and a different template, so prompts cannot reuse the
+    passing checkpoint's wording.
+    """
+    h = _hash_int(f"checkpoint-confirmation:question:{spec.family}:{context}:{seed}")
+    answer_intent = None
+    if spec.family == "count_items":
+        value = spec.min_value + h % (spec.max_value - spec.min_value + 1)
+        dots = " ".join("●" for _ in range(value))
+        prompt = f"Count the {context} in this delivery: {dots}"
+        value_str = str(value)
+    elif spec.family == "equal_groups":
+        if spec.min_groups is None or spec.max_groups is None:
+            raise GraphValidationError(
+                "equal_groups spec requires min_groups and max_groups"
+            )
+        span = spec.max_value - spec.min_value + 1
+        per_group = spec.min_value + h % span
+        group_span = spec.max_groups - spec.min_groups + 1
+        groups = spec.min_groups + (h >> 8) % group_span
+        total = per_group * groups
+        prompt = (
+            f"A delivery box holds {total} {context}. "
+            f"Split them into {groups} equal crates. "
+            "How many of them are in each crate?"
+        )
+        value_str = str(per_group)
+    elif spec.family == "symbolic_equivalence":
+        question = _symbolic_question_dict(
+            spec, seed, prompt_template="confirmation", context=context
+        )
+        prompt = question["prompt"]
+        value_str = question["answer_value"]
+        answer_intent = question.get("answer_intent")
+    elif spec.family == "determinant_2x2":
+        answer_intent = None
+        question = _determinant_question_dict(
+            spec, seed, variant="confirmation", context=context
+        )
+        prompt = question["prompt"]
+        value_str = question["answer_value"]
+    else:  # pragma: no cover - validated upstream
+        raise GraphValidationError(f"unknown exercise family {spec.family!r}")
+    out = {
+        "kind": spec.family,
+        "prompt": prompt,
+        "answer_value": value_str,
+        "seed": seed,
+        "application": False,
+    }
+    if answer_intent is not None:
+        out["answer_intent"] = answer_intent
+    return out
+
+
+def generate_checkpoint_questions(
+    spec: ExerciseSpec,
+    total: int = QUESTIONS_PER_CHECKPOINT,
+    rng: Callable[[], int] = _server_seed,
+    *,
+    confirmation: bool = False,
+    blocked_prompts: Optional[Sequence[str]] = None,
+) -> list[dict]:
+    """Generate ``total`` distinct-prompt questions for one checkpoint.
+
+    Deterministic generation logic (server-seeded, never client-seeded) with
+    a distinct-prompt guarantee. Questions are returned in position order;
+    position 0 is the application item (a genuine contextual transfer
+    question with an independent answer).
+
+    For ``confirmation`` the regular questions (positions 1..total-1) use
+    alternate contexts/templates and every prompt — including the application
+    item — must differ from ``blocked_prompts`` (the passing checkpoint's
+    prompts).
+
+    Raises ``CheckpointGenerationError`` if the distinct-prompt guarantee
+    cannot be met within a bounded number of attempts.
+    """
+    _validate_generation_spec(spec)
+    if not isinstance(total, int) or total < 2:
+        raise CheckpointGenerationError(
+            f"checkpoint requires at least 2 questions (got {total!r})"
+        )
+
+    blocked = set(blocked_prompts or ())
+    seen_prompts: set[str] = set()
+    questions: list[dict] = []
+
+    # --- position 0: application item (transfer, independent answer) --------
+    attempts = 0
+    while True:
+        attempts += 1
+        if attempts > MAX_GENERATION_ATTEMPTS:
+            raise CheckpointGenerationError(
+                f"could not generate application question for {spec.family!r} spec "
+                f"(after {attempts} attempts)"
+            )
+        seed = rng()
+        transfer = _generate_transfer_question(
+            spec, seed, variant="confirmation" if confirmation else "standard"
+        )
+        if transfer["prompt"] in seen_prompts or transfer["prompt"] in blocked:
+            continue
+        seen_prompts.add(transfer["prompt"])
+        transfer["position"] = 0
+        questions.append(transfer)
+        break
+
+    # --- remaining questions -------------------------------------------------
+    # A confirmation draws one alternate context for the whole checkpoint,
+    # selected from a fresh server seed, so the worksheet reads as one
+    # coherent scenario (and is never the spec's nominal context).
+    context = _confirmation_context(spec, rng()) if confirmation else None
+
+    attempts = 0
+    while len(questions) < total:
+        attempts += 1
+        if attempts > MAX_GENERATION_ATTEMPTS:
+            raise CheckpointGenerationError(
+                f"could not generate {total} distinct prompts for "
+                f"{spec.family!r} spec (after {attempts} attempts)"
+            )
+        seed = rng()
+        if confirmation:
+            assert context is not None  # confirmation always draws an alternate context
+            question = _generate_confirmation_question(spec, seed, context)
+        else:
+            generated = generate_question(spec, seed)
+            question = {
+                "kind": generated.kind,
+                "prompt": generated.prompt,
+                "answer_value": generated.answer.value,
+                "seed": generated.seed,
+                "application": False,
+            }
+            if generated.answer.intent is not None:
+                question["answer_intent"] = generated.answer.intent
+        if question["prompt"] in seen_prompts or question["prompt"] in blocked:
+            continue
+        seen_prompts.add(question["prompt"])
+        question["position"] = len(questions)
+        questions.append(question)
+
+    return questions
+
+
+def evaluate_checkpoint(
+    questions: Sequence[dict],
+    answers: Sequence[str],
+    min_correct: int = MIN_CORRECT,
+) -> dict:
+    """Grade one checkpoint's answers (pure, never raises for user input).
+
+    Returns a dict with:
+      - ``per_question``: list of ``{position, correct}`` in position order
+      - ``score``: count of parseable-and-correct answers
+      - ``application_correct``: whether the application item was correct
+      - ``passed``: score >= min_correct AND application_correct
+
+    ``answers`` must be the same length as ``questions`` (validated by caller).
+    Empty/None/unparseable answers grade as incorrect.
+    """
+    per_question = []
+    correct_count = 0
+    application_correct = False
+    for question, raw in zip(questions, answers):
+        if not isinstance(raw, str) or not raw.strip():
+            result = None
+            correct = False
+        else:
+            family = question.get("kind") or ""
+            answer_kind = ANSWER_KIND_FOR_FAMILY.get(family)
+            if answer_kind is None:
+                result = None
+                correct = False
+            else:
+                result = grade_answer_spec(
+                    AnswerSpec(
+                        kind=answer_kind,
+                        value=question["answer_value"],
+                        intent=question.get("answer_intent") or ANSWER_INTENT_FOR_FAMILY.get(family),
+                    ),
+                    raw,
+                )
+                correct = bool(result is not None and result.correct and result.parsed is not None)
+        if correct:
+            correct_count += 1
+        per_question.append(
+            {
+                "position": question["position"],
+                "correct": correct,
+            }
+        )
+        if question.get("application"):
+            application_correct = correct
+    passed = correct_count >= min_correct and application_correct
+    return {
+        "per_question": per_question,
+        "score": correct_count,
+        "application_correct": application_correct,
+        "passed": passed,
+    }
+
+
+def mastered_from_evidence(checkpoint_rows: Sequence[dict]) -> bool:
+    """Derive mastery from submitted checkpoint evidence.
+
+    ``checkpoint_rows`` are submitted, passed checkpoints with at least
+    ``kind`` ("checkpoint" | "confirmation") and ``submitted_date`` (a UTC
+    ``YYYY-MM-DD`` string). Mastery requires:
+      - a passing kind='checkpoint' on date D, and
+      - a passing kind='confirmation' on a strictly later date > D.
+    Anything less fails closed (False).
+    """
+    checkpoints = [r for r in checkpoint_rows if r.get("kind") == "checkpoint" and r.get("passed")]
+    confirmations = [r for r in checkpoint_rows if r.get("kind") == "confirmation" and r.get("passed")]
+    for checkpoint in checkpoints:
+        for confirmation in confirmations:
+            if confirmation.get("submitted_date") and checkpoint.get("submitted_date"):
+                if confirmation["submitted_date"] > checkpoint["submitted_date"]:
+                    return True
+    return False
+
+
+def submitted_date_from(iso: str) -> str:
+    """Extract the UTC date (YYYY-MM-DD) from an ISO-8601 timestamp."""
+    return iso[:10] if isinstance(iso, str) and len(iso) >= 10 else ""

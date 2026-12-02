@@ -1,0 +1,518 @@
+{
+  "version": 1,
+  "profile": {
+    "id": "cbse-041-2026-27-grade12",
+    "name": "CBSE Class XII Mathematics — official outcome traceability baseline (2026-27)",
+    "board": "CBSE",
+    "class": "XII",
+    "year": 2026,
+    "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart2/Maths_SecP2_2026-27.pdf",
+    "source_pdf_pages": {
+      "course_structure_and_unit_i_ii": 7,
+      "unit_iii": 8,
+      "unit_iv_v_vi": 9,
+      "question_paper_design": 10
+    }
+  },
+  "course": {
+    "paper": "One Paper",
+    "max_marks": 80,
+    "internal_assessment_marks": 20,
+    "time": "3 hours",
+    "notes": [
+      "No chapter/unit-wise weightage. Care to be taken to cover all the chapters.",
+      "33% internal choices will be given in all the sections; there is no overall choice."
+    ]
+  },
+  "question_typology": [
+    {
+      "id": "remembering-understanding",
+      "name": "Remembering & Understanding",
+      "official_text": "Remembering: Exhibit memory of previously learned material by recalling facts, terms, basic concepts, and answers. Understanding: Demonstrate understanding of facts and ideas by organizing, comparing, translating, interpreting, giving descriptions, and stating main ideas",
+      "marks": 44,
+      "weightage_pct": 55,
+      "source": {
+        "page": 10,
+        "section": "MATHEMATICS (Code No. - 041) QUESTION PAPER DESIGN CLASS - XII (2026-27)"
+      }
+    },
+    {
+      "id": "applying",
+      "name": "Applying",
+      "official_text": "Applying: Solve problems to new situations by applying acquired knowledge, facts, techniques and rules in a different way.",
+      "marks": 20,
+      "weightage_pct": 25,
+      "source": {
+        "page": 10,
+        "section": "MATHEMATICS (Code No. - 041) QUESTION PAPER DESIGN CLASS - XII (2026-27)"
+      }
+    },
+    {
+      "id": "analysing-evaluating-creating",
+      "name": "Analysing & Evaluating & Creating",
+      "official_text": "Analysing: Examine and break information into parts by identifying motives or causes. Make inferences and find evidence to support generalizations. Evaluating: Present and defend opinions by making judgments about information, validity of ideas, or quality of work based on a set of criteria. Creating: Compile information together in a different way by combining elements in a new pattern or proposing alternative solutions.",
+      "marks": 16,
+      "weightage_pct": 20,
+      "source": {
+        "page": 10,
+        "section": "MATHEMATICS (Code No. - 041) QUESTION PAPER DESIGN CLASS - XII (2026-27)"
+      }
+    }
+  ],
+  "internal_assessment": {
+    "marks": 20,
+    "periodic_tests_marks": 10,
+    "mathematics_activities_marks": 10,
+    "note": "Periodic Tests (Best 2 out of 3 tests conducted): 10 Marks; Mathematics Activities: 10 Marks. Activities from the NCERT Lab Manual for Class XII.",
+    "source": {
+      "page": 10,
+      "section": "INTERNAL ASSESSMENT 20 MARKS"
+    }
+  },
+  "units": [
+    {
+      "id": "unit-i",
+      "no": "I",
+      "name": "Relations and Functions",
+      "marks": 8,
+      "source": {
+        "page": 7,
+        "section": "COURSE STRUCTURE / Unit-I: Relations and Functions"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-i-1",
+          "title": "Relations and Functions",
+          "official_text": "Types of relations: reflexive, symmetric, transitive and equivalence relations. One to one and onto functions.",
+          "source": {
+            "page": 7,
+            "section": "Unit-I: Relations and Functions, 1. Relations and Functions"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-i-2",
+          "title": "Inverse Trigonometric Functions",
+          "official_text": "Definition, range, domain, principal value branch. Graphs of inverse trigonometric functions.",
+          "source": {
+            "page": 7,
+            "section": "Unit-I: Relations and Functions, 2. Inverse Trigonometric Functions"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        }
+      ]
+    },
+    {
+      "id": "unit-ii",
+      "no": "II",
+      "name": "Algebra",
+      "marks": 10,
+      "source": {
+        "page": 7,
+        "section": "COURSE STRUCTURE / Unit-II: Algebra"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-ii-1",
+          "title": "Matrices",
+          "official_text": "Concept, notation, order, equality, types of matrices, zero and identity matrix, transpose of a matrix, symmetric and skew symmetric matrices. Operations on matrices: Addition and multiplication and multiplication with a scalar. Simple properties of addition, multiplication and scalar multiplication. Non-commutativity of multiplication of matrices and existence of non-zero matrices whose product is the zero matrix (restrict to square matrices of order 2). Invertible matrices and proof of the uniqueness of inverse, if it exists; (Here all matrices will have real entries).",
+          "source": {
+            "page": 7,
+            "section": "Unit-II: Algebra, 1. Matrices"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed. The engine's symbolic-equivalence skill is engine-authored expansion practice (degree 2-3), not a Matrices outcome; it is listed separately as not official coverage."
+        },
+        {
+          "id": "out.grade12-ii-2",
+          "title": "Determinants",
+          "official_text": "Determinant of a square matrix (up to 3 x 3 matrices), minors, co-factors and applications of determinants in finding the area of a triangle. Adjoint and inverse of a square matrix. Consistency, inconsistency and number of solutions of system of linear equations by examples, solving system of linear equations in two or three variables (having unique solution) using inverse of a matrix.",
+          "source": {
+            "page": 7,
+            "section": "Unit-II: Algebra, 2. Determinants"
+          },
+          "status": "partial",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "Partially delivered (honest partial): ONLY the atomic suboutcome out.grade12-ii-2.det-2x2 is authored and evidence-backed (exact 2x2 determinants, whole-number entries, a*d - b*c, exact integer grading, 10-question checkpoint with an application item, skill sn.unit-ii.determinant-2x2 with checkpoint ckpt.determinant-2x2). NOT covered: determinants of 3 x 3 matrices, minors, co-factors, the applications of determinants in finding the area of a triangle, adjoint/inverse of a square matrix, and systems of linear equations. Parent status is partial, never verified-playable — a machine reading the parent status must NOT conclude the chapter is covered; extract the delivered suboutcomes (delivered_suboutcome_ids) for the exact scope.",
+          "suboutcomes": [
+            {
+              "id": "out.grade12-ii-2.det-2x2",
+              "title": "Determinant of a 2 x 2 matrix",
+              "official_scope": "Determinant of a square matrix (up to 3 x 3 matrices) — 2 x 2 cases",
+              "status": "verified-playable",
+              "evidence": {
+                "skills": [
+                  "sn.unit-ii.determinant-2x2"
+                ],
+                "checkpoints": [
+                  "ckpt.determinant-2x2"
+                ]
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "Exact 2x2 coverage only (varied whole-number entries, a*d - b*c, exact integer grading, 10-question checkpoint with an application item). The engine-authored symbolic skill is NOT a Determinants outcome."
+            },
+            {
+              "id": "out.grade12-ii-2.det-3x3",
+              "title": "Determinant of a 3 x 3 matrix",
+              "official_scope": "Determinant of a square matrix (up to 3 x 3 matrices) — 3 x 3 cases",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.minors",
+              "title": "Minors",
+              "official_scope": "Minors of a square matrix",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.co-factors",
+              "title": "Co-factors",
+              "official_scope": "Co-factors of a square matrix",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.area-of-triangle",
+              "title": "Applications of determinants: area of a triangle",
+              "official_scope": "Applications of determinants in finding the area of a triangle",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.adjoint-inverse",
+              "title": "Adjoint and inverse of a square matrix",
+              "official_scope": "Adjoint and inverse of a square matrix",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.system-consistency",
+              "title": "Consistency, inconsistency and number of solutions of a system of linear equations",
+              "official_scope": "Consistency, inconsistency and number of solutions of system of linear equations by examples",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            },
+            {
+              "id": "out.grade12-ii-2.system-solving",
+              "title": "Solving systems of linear equations (2 to 3 variables) using the inverse of a matrix",
+              "official_scope": "Solving system of linear equations in two or three variables (having unique solution) using inverse of a matrix",
+              "status": "pending",
+              "evidence": {
+                "skills": [],
+                "checkpoints": []
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 2. Determinants"
+              },
+              "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unit-iii",
+      "no": "III",
+      "name": "Calculus",
+      "marks": 35,
+      "source": {
+        "page": 8,
+        "section": "Unit-III: Calculus"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-iii-1",
+          "title": "Continuity and Differentiability",
+          "official_text": "Continuity and differentiability, chain rule, derivative of composite functions, derivatives of inverse trigonometric functions like sin-1 x, cos-1 x and tan-1 x, derivative of implicit functions. Concept of exponential and logarithmic functions. Derivatives of logarithmic and exponential functions. Logarithmic differentiation, derivative of functions expressed in parametric forms. Second order derivatives.",
+          "source": {
+            "page": 8,
+            "section": "Unit-III: Calculus, 1. Continuity and Differentiability"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-iii-2",
+          "title": "Applications of Derivatives",
+          "official_text": "Applications of derivatives: rate of change of quantities, increasing/decreasing functions, maxima and minima (first derivative test motivated geometrically and second derivative test given as a provable tool). Simple problems (that illustrate basic principles and understanding of the subject as well as real- life situations).",
+          "source": {
+            "page": 8,
+            "section": "Unit-III: Calculus, 2. Applications of Derivatives"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-iii-3",
+          "title": "Integrals",
+          "official_text": "Integration as inverse process of differentiation. Integration of a variety of functions by substitution, by partial fractions and by parts, Evaluation of simple integrals of the following types and problems based on them. Fundamental Theorem of Calculus (without proof). Basic properties of definite integrals and evaluation of definite integrals.",
+          "source": {
+            "page": 8,
+            "section": "Unit-III: Calculus, 3. Integrals"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-iii-4",
+          "title": "Application of the Integrals",
+          "official_text": "Applications in finding the area under simple curves, especially lines, circles/ parabolas/ellipses (in standard form only)",
+          "source": {
+            "page": 8,
+            "section": "Unit-III: Calculus, 4. Application of the Integrals"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-iii-5",
+          "title": "Differential Equations",
+          "official_text": "Definition, order and degree, general and particular solutions of a differential equation. Solution of differential equations by method of separation of variables, solutions of homogeneous differential equations of first order and first degree. Solutions of linear differential equation of the type: dy/dx + py = q, where p and q are functions of x or constants. dy/dx + px = q, where p and q are functions of y or constants.",
+          "source": {
+            "page": 8,
+            "section": "Unit-III: Calculus, 5. Differential Equations"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        }
+      ]
+    },
+    {
+      "id": "unit-iv",
+      "no": "IV",
+      "name": "Vectors and Three-dimensional Geometry",
+      "marks": 14,
+      "source": {
+        "page": 9,
+        "section": "Unit-IV: Vectors and Three-dimensional Geometry"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-iv-1",
+          "title": "Vectors",
+          "official_text": "Vectors and scalars, magnitude and direction of a vector. Direction cosines and direction ratios of a vector. Types of vectors (equal, unit, zero, parallel and collinear vectors), position vector of a point, negative of a vector, components of a vector, addition of vectors, multiplication of a vector by a scalar, position vector of a point dividing a line segment in a given ratio. Definition, Geometrical Interpretation, properties and application of scalar (dot) product of vectors, vector (cross) product of vectors.",
+          "source": {
+            "page": 9,
+            "section": "Unit-IV: Vectors and Three-dimensional Geometry, 1. Vectors"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        },
+        {
+          "id": "out.grade12-iv-2",
+          "title": "Three-dimensional Geometry",
+          "official_text": "Direction cosines and direction ratios of a line joining two points. Cartesian equation and vector equation of a line, skew lines, shortest distance between two lines. Angle between two lines.",
+          "source": {
+            "page": 9,
+            "section": "Unit-IV: Vectors and Three-dimensional Geometry, 2. Three-dimensional Geometry"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        }
+      ]
+    },
+    {
+      "id": "unit-v",
+      "no": "V",
+      "name": "Linear Programming Problem",
+      "marks": 5,
+      "source": {
+        "page": 9,
+        "section": "Unit-V: Linear Programming Problem"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-v-1",
+          "title": "Linear Programming",
+          "official_text": "Introduction, related terminology such as constraints, objective function, optimization, graphical method of solution for problems in two variables, feasible and infeasible regions (bounded or unbounded), feasible and infeasible solutions, optimal feasible solutions (up to three non-trivial constraints).",
+          "source": {
+            "page": 9,
+            "section": "Unit-V: Linear Programming Problem, 1. Linear Programming"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        }
+      ]
+    },
+    {
+      "id": "unit-vi",
+      "no": "VI",
+      "name": "Probability",
+      "marks": 8,
+      "source": {
+        "page": 9,
+        "section": "Unit-VI: Probability"
+      },
+      "outcomes": [
+        {
+          "id": "out.grade12-vi-1",
+          "title": "Probability",
+          "official_text": "Conditional probability, multiplication theorem on probability, independent events, total probability, Bayes' theorem.",
+          "source": {
+            "page": 9,
+            "section": "Unit-VI: Probability, 1. Probability"
+          },
+          "status": "pending",
+          "evidence": {
+            "skills": [],
+            "checkpoints": []
+          },
+          "notes": "No playable engine coverage exists for this official Grade XII outcome as of this baseline; none is claimed."
+        }
+      ]
+    }
+  ],
+  "related_engine_authored_skills": [
+    {
+      "skill_id": "sn.counting",
+      "status": "playable",
+      "honest_note": "Engine-authored counting practice (Class XI beginner, source: null). NOT verified against any official Grade XII outcome; listed for traceability only."
+    },
+    {
+      "skill_id": "sn.equal_groups",
+      "status": "playable",
+      "honest_note": "Engine-authored equal-groups practice (Class XI beginner, source: null). NOT verified against any official Grade XII outcome; listed for traceability only."
+    },
+    {
+      "skill_id": "sn.unit-ii.symbolic-equivalence",
+      "status": "playable",
+      "honest_note": "Engine-authored algebraic-expression expansion practice (degree 2-3) built on the bounded symbolic equivalence core; NOT verified against any official Grade XII outcome (it is NOT a Matrices, Determinants or Calculus outcome); listed for traceability only."
+    }
+  ],
+  "coverage_summary": {
+    "outcomes_total": 13,
+    "outcomes_verified": 0,
+    "outcomes_partial": 1,
+    "outcomes_pending": 12,
+    "fully_covered_outcome_ids": [],
+    "partially_covered_outcome_ids": [
+      "out.grade12-ii-2"
+    ],
+    "full_chapters_covered": 0,
+    "suboutcomes_total": 8,
+    "suboutcomes_verified": 1,
+    "suboutcomes_pending": 7,
+    "suboutcomes_other_status": 0,
+    "delivered_suboutcome_ids": [
+      "out.grade12-ii-2.det-2x2"
+    ],
+    "pending_suboutcome_ids": [
+      "out.grade12-ii-2.adjoint-inverse",
+      "out.grade12-ii-2.area-of-triangle",
+      "out.grade12-ii-2.co-factors",
+      "out.grade12-ii-2.det-3x3",
+      "out.grade12-ii-2.minors",
+      "out.grade12-ii-2.system-consistency",
+      "out.grade12-ii-2.system-solving"
+    ]
+  },
+  "notes": [
+    "Official Grade XII section: COURSE STRUCTURE CLASS - XII (2026-27), units I-VI with marks 08/10/35/14/05/08 (Total 80; Internal Assessment 20). One Paper, 3 hours.",
+    "Official PDF defines no per-grade learner outcomes or per-outcome identifiers; the outcomes in this manifest are the official unit/topic sections transcribed verbatim as units of coverage. No outcome names are invented.",
+    "Exactly one official Grade XII outcome is partially delivered: out.grade12-ii-2 (Determinants) is status partial, with ONLY the atomic suboutcome out.grade12-ii-2.det-2x2 verified-playable (skill sn.unit-ii.determinant-2x2, checkpoint ckpt.determinant-2x2). Zero official Grade XII outcomes are fully verified-playable today — zero full Grade XII chapters are implemented. The 2x2 determinant is covered ONLY; 3x3 matrices, minors, co-factors, the area-of-a-triangle application, adjoint/inverse, and systems of linear equations are pending. The three engine-authored beginner skills (sn.counting, sn.equal_groups, sn.unit-ii.symbolic-equivalence) carry source: null and are recorded in related_engine_authored_skills — never as official coverage.",
+    "The official PDF lists no formative-only or NCERT-lab items for Class XII (the formative-only list in the source PDF is for Class XI). Nothing about Class XII is invented here.",
+    "Question typology: Remembering & Understanding 44 (55%), Applying 20 (25%), Analysing & Evaluating & Creating 16 (20%); Total 80 (100%)."
+  ]
+}

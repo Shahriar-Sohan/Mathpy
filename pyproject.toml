@@ -1,0 +1,10 @@
+[project]
+name = "mathmentor"
+version = "0.1.0"
+description = "Versioned curriculum graph and constrained exact numeric grading for Fieldnotes/MathMentor"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
