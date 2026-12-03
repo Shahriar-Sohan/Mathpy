@@ -49,18 +49,32 @@ SQLITE_MAGIC = b"SQLite format 3\x00"
 
 #: The newest schema version this build understands. Databases migrated by a
 #: *newer* MathMentor are refused, never blindly copied.
-CURRENT_SCHEMA_VERSION = 5
+CURRENT_SCHEMA_VERSION = 7
 
-#: Tables every supported MathMentor database must carry.
-REQUIRED_TABLES = (
-    "schema_migrations",
-    "attempts",
-    "checkpoints",
-    "checkpoint_questions",
-    "review_schedules",
-    "diagnostic_runs",
-    "diagnostic_questions",
-)
+#: Tables required at each schema version. A database at version N must carry
+#: every table added by the migrations up to and including N. A table added by
+#: a *newer* migration (e.g. the v6 sessions tables) is NOT required of a v5
+#: database — otherwise a migrated v5 backup would be stranded by the v6
+#: tables and could never be restored.
+REQUIRED_TABLES_BY_VERSION = {
+    1: ("schema_migrations", "attempts"),
+    2: ("schema_migrations", "attempts"),
+    3: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions"),
+    4: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
+        "review_schedules"),
+    5: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
+        "review_schedules", "diagnostic_runs", "diagnostic_questions"),
+    6: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
+        "review_schedules", "diagnostic_runs", "diagnostic_questions",
+        "study_sessions", "session_exit_questions"),
+    # v7 adds only an index (not a table); the required table set is unchanged.
+    7: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
+        "review_schedules", "diagnostic_runs", "diagnostic_questions",
+        "study_sessions", "session_exit_questions"),
+}
+
+#: Backwards-compatible alias: the required tables for the newest version.
+REQUIRED_TABLES = REQUIRED_TABLES_BY_VERSION[CURRENT_SCHEMA_VERSION]
 
 #: Git-tracked sidecar suffixes of a database file.
 SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
@@ -237,12 +251,6 @@ def validate_source(source):
             }
         except sqlite3.Error as exc:
             raise BackupError(f"source is not a valid SQLite database: {source} ({exc})") from exc
-        missing = [t for t in REQUIRED_TABLES if t not in tables]
-        if missing:
-            raise BackupError(
-                f"source is not a supported MathMentor database "
-                f"(missing table(s): {', '.join(missing)}): {source}"
-            )
         # schema version(s)
         try:
             versions = [
@@ -253,11 +261,24 @@ def validate_source(source):
             raise BackupError(f"source schema_migrations table is unreadable: {source} ({exc})") from exc
         if not versions:
             raise BackupError(f"source has no schema_migrations rows: {source}")
+        max_version = max(versions)
         future = [v for v in versions if v > CURRENT_SCHEMA_VERSION]
         if future:
             raise BackupError(
                 f"source has an unsupported newer schema (version {max(future)}; this build "
                 f"supports up to {CURRENT_SCHEMA_VERSION}): {source}"
+            )
+        required = REQUIRED_TABLES_BY_VERSION.get(max_version)
+        if required is None:
+            raise BackupError(
+                f"source has an unsupported schema version ({max_version}; this build "
+                f"supports up to {CURRENT_SCHEMA_VERSION}): {source}"
+            )
+        missing = [t for t in required if t not in tables]
+        if missing:
+            raise BackupError(
+                f"source is not a supported MathMentor database "
+                f"(missing table(s): {', '.join(missing)}): {source}"
             )
         # integrity + foreign keys — fail closed on any violation
         integrity = [
@@ -278,13 +299,13 @@ def validate_source(source):
             )
         # table identities: row counts (also proves the tables are readable)
         counts = {}
-        for table in REQUIRED_TABLES:
+        for table in required:
             counts[table] = int(
                 conn.execute(f"SELECT COUNT(*) FROM \"{table}\"").fetchone()[0]
             )
         return {
             "source": str(source),
-            "version": max(versions),
+            "version": max_version,
             "tables": sorted(tables),
             "counts": counts,
         }
@@ -423,7 +444,8 @@ def main(argv=None):
         print(f"error: {exc}", file=sys.stderr)
         return 1
     counts = ", ".join(
-        f"{table}={result['counts'].get(table, 0)}" for table in REQUIRED_TABLES
+        f"{table}={result['counts'].get(table, 0)}"
+        for table in REQUIRED_TABLES_BY_VERSION[result["version"]]
     )
     print(f"{args.command}: {result['destination']}")
     print(f"  source: {result['source']} (schema v{result['version']})")

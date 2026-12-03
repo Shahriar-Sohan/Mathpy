@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient
 
 from mathmentor.api import create_app
 from mathmentor.backup import (
+    CURRENT_SCHEMA_VERSION,
     BackupError,
     backup,
     restore,
@@ -371,7 +372,7 @@ def test_validate_source_is_read_only_on_source_db(populated, tmp_path):
     before = populated["source"].read_bytes()
     mtime_before = populated["source"].stat().st_mtime_ns
     ids = validate_source(populated["source"])
-    assert ids["version"] == 5
+    assert ids["version"] == CURRENT_SCHEMA_VERSION
     assert populated["source"].read_bytes() == before
     assert populated["source"].stat().st_mtime_ns == mtime_before
 

@@ -199,6 +199,47 @@ export interface PlanResponse {
   remaining_minutes: number;
 }
 
+// --- daily plan (time-budgeted) ──────────────────────────────────────────────
+
+export interface DailyPlanStage {
+  stage: 'theory' | 'practice' | 'corrections' | 'exit';
+  label: string;
+  skill_id: string | null;
+  skill_title: string | null;
+  minutes: number;
+  action: 'lesson' | 'practice' | null;
+  note: string;
+}
+
+export interface DailyPlanReview {
+  skill_id: string;
+  skill_title: string;
+  due_date: string;
+  minutes: number;
+  mastered: boolean;
+  eligible: boolean;
+  lock_reason: string | null;
+  deferred: boolean;
+  reason: string | null;
+}
+
+export interface DailyPlanResponse {
+  date: string;
+  capacity_minutes: number;
+  learning_skill_id: string | null;
+  learning_skill_title: string | null;
+  eligible_skills: string[];
+  stages: DailyPlanStage[];
+  reviews: DailyPlanReview[];
+  review_cap: number;
+  review_slot_minutes: number;
+  review_accepted: number;
+  review_deferred_over_budget: number;
+  review_blocked: number;
+  used_minutes: number;
+  remaining_minutes: number;
+}
+
 // --- beginner placement diagnostic (F2g) ─────────────────────────────────────
 
 export interface DiagnosticQuestion {
@@ -261,4 +302,135 @@ export interface DiagnosticView {
   current: DiagnosticQuestion | null;
   submitted: DiagnosticSubmittedQuestion[];
   results: DiagnosticResults | null;
+}
+
+// --- timed study sessions (DAILY-02A) ───────────────────────────────────────
+
+export interface SessionStageView {
+  stage: string;
+  label: string;
+  skill_id: string | null;
+  minutes: number;
+  action: string | null;
+  note: string;
+}
+
+export interface SessionExitContract {
+  stage: string;
+  label: string;
+  minutes: number;
+  note: string;
+  requires: string;
+}
+
+export interface SessionView {
+  session_id: string;
+  status: string;
+  date: string;
+  capacity_minutes: number;
+  learning_skill_id: string | null;
+  current_stage: string;
+  current_stage_label: string;
+  current_stage_minutes: number;
+  current_stage_action: string | null;
+  current_stage_note: string;
+  revision: number;
+  active_seconds: number;
+  paused_at: string | null;
+  created_at: string;
+  last_event_at: string;
+  completed_at: string | null;
+  stages: SessionStageView[];
+  exit: SessionExitContract | null;
+}
+
+export interface SessionExitView {
+  id: string;
+  session_id: string;
+  skill_id: string;
+  prompt: string;
+  status: string;
+  created_at: string;
+  submitted_at: string | null;
+  verified?: boolean;
+  graded?: boolean;
+  correct?: boolean | null;
+  parsed?: string | null;
+  message?: string | null;
+}
+
+export interface SessionResponse {
+  session: SessionView | null;
+}
+
+export interface SessionStartResponse {
+  session: SessionView;
+  started: boolean;
+}
+
+export interface SessionExitResponse {
+  session: SessionView | null;
+  exit: SessionExitView | null;
+}
+
+export interface SessionConflictPayload {
+  detail: string;
+  session: SessionView | null;
+  exit: SessionExitView | null;
+}
+
+export type SessionResult<T> =
+  | { ok: true; status: number; data: T; conflict: null }
+  | { ok: false; status: number; data: null; error: string; conflict: SessionConflictPayload | null };
+
+/**
+ * Fetch helper for the session endpoints. On a 409 the authoritative current
+ * session/exit travels in the body — it is surfaced as `conflict` so the UI can
+ * re-render the server's truth instead of guessing. Never retries a stale action.
+ */
+export async function sessionFetch<T>(
+  path: string,
+  options?: RequestInit,
+): Promise<SessionResult<T>> {
+  try {
+    const res = await fetch(path, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+      cache: 'no-store',
+    });
+    let data: unknown = null;
+    try { data = await res.json(); } catch { data = null; }
+    if (!res.ok) {
+      const body = (data as { detail?: unknown } | null) ?? null;
+      const detail = body?.detail;
+      const error = typeof detail === 'string' && detail
+        ? detail
+        : `Request failed (${res.status})`;
+      if (res.status === 409 && data && typeof data === 'object') {
+        const conflict = data as Partial<SessionConflictPayload>;
+        return {
+          ok: false,
+          status: res.status,
+          data: null,
+          error,
+          conflict: {
+            detail: typeof conflict.detail === 'string' ? conflict.detail : error,
+            session: (conflict.session as SessionView | null) ?? null,
+            exit: (conflict.exit as SessionExitView | null) ?? null,
+          },
+        };
+      }
+      return { ok: false, status: res.status, data: null, error, conflict: null };
+    }
+    // The body is non-null on success — the caller inspects it in the ok branch.
+    return { ok: true, status: res.status, data: data as T, conflict: null };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      data: null,
+      error: err instanceof Error ? err.message : 'Network error',
+      conflict: null,
+    };
+  }
 }

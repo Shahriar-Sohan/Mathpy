@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DiagnosticCard from '../components/DiagnosticCard';
+import StudySessionCard from '../components/StudySessionCard';
 import {
   apiFetch,
   type Attempt,
   type CheckpointResultResponse,
   type CheckpointStartResponse,
+  type DailyPlanResponse,
   type HintResponse,
-  type PlanResponse,
   type ReviewStartResponse,
   type ReviewSubmitResponse,
   type SkillDetail,
@@ -26,6 +27,7 @@ type View =
 
 const SCRATCHPAD_KEY = 'mathmentor.scratchpad.v1';
 const DEFAULT_PLAN_CAPACITY_MINUTES = 60;
+const DAILY_PLAN_BUDGETS = [15, 30, 60, 90, 120] as const;
 
 function formatWhen(iso: string | null): string {
   if (!iso) return '—';
@@ -58,7 +60,8 @@ function lockReasonText(reason: string | null): string {
 export default function Page() {
   const [view, setView] = useState<View>({ name: 'today' });
   const [state, setState] = useState<StateResponse | null>(null);
-  const [plan, setPlan] = useState<PlanResponse | null>(null);
+  const [dailyBudget, setDailyBudget] = useState<number>(DEFAULT_PLAN_CAPACITY_MINUTES);
+  const [dailyPlan, setDailyPlan] = useState<DailyPlanResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -101,15 +104,19 @@ export default function Page() {
       setState(null);
     }
     setLoading(false);
-    const planRes = await apiFetch<PlanResponse>(`/api/plan?minutes=${DEFAULT_PLAN_CAPACITY_MINUTES}`);
-    if (planRes.ok && planRes.data) {
-      setPlan(planRes.data);
-    } else {
-      setPlan(null);
-    }
   }, []);
 
   useEffect(() => { void loadState(); }, [loadState]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const res = await apiFetch<DailyPlanResponse>(`/api/daily-plan?minutes=${dailyBudget}`);
+      if (cancelled) return;
+      setDailyPlan(res.ok && res.data ? res.data : null);
+    })();
+    return () => { cancelled = true; };
+  }, [dailyBudget]);
 
   const continueTarget = useMemo(() => {
     if (!state) return null;
@@ -366,36 +373,111 @@ export default function Page() {
             </div>
           )}
 
-          <div className="section-title">Today's review plan</div>
-          {plan ? (
-            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div className="row-between">
-                <span className="muted">{plan.date}</span>
-                <span className="muted">{plan.used_minutes} / {plan.capacity_minutes} min used · {plan.remaining_minutes} min remaining</span>
+          <div className="section-title">Daily plan — time budgeted</div>
+          {dailyPlan ? (
+            <div id="daily-plan" className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div className="row-between" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <label htmlFor="daily-budget" style={{ fontWeight: 600, fontSize: 15 }}>
+                  Daily budget
+                </label>
+                <select
+                  id="daily-budget"
+                  className="answer-input"
+                  style={{ width: 110, minHeight: 0 }}
+                  value={dailyBudget}
+                  onChange={(e) => setDailyBudget(Number(e.target.value))}
+                >
+                  {DAILY_PLAN_BUDGETS.map((b) => (
+                    <option key={b} value={b}>{b} min</option>
+                  ))}
+                </select>
               </div>
-              {plan.slots.length === 0 ? (
-                <div className="notice">Nothing due today — the plan is empty.</div>
+
+              <div className="row-between">
+                <span className="muted">{dailyPlan.date}</span>
+                <span className="muted" style={{ fontSize: 13 }}>
+                  {dailyPlan.used_minutes} min scheduled · {dailyPlan.remaining_minutes} min free practice
+                </span>
+              </div>
+
+              {dailyPlan.eligible_skills.length === 0 && (
+                <div className="notice warn">
+                  No skills are eligible right now — nothing playable to learn or correct. The plan
+                  is still shown with the full budget; no stage can be started until a skill becomes eligible.
+                </div>
+              )}
+              <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
+                  {dailyPlan.stages.map((stage) => (
+                    <li key={stage.stage} className="row-between" style={{ gap: 10, alignItems: 'center' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600 }}>
+                          {stage.label}
+                          <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}>
+                            {'  ·  '}{stage.skill_title ?? 'closing'} · {stage.minutes} min
+                          </span>
+                        </div>
+                        <div className="muted" style={{ fontSize: 13 }}>{stage.note}</div>
+                      </div>
+                      {stage.action === 'lesson' && stage.skill_id && (
+                        <button className="btn btn-primary btn-sm" disabled={working} onClick={() => void startLesson(stage.skill_id!)}>
+                          Read lesson
+                        </button>
+                      )}
+                      {stage.action === 'practice' && stage.skill_id && (
+                        <button className="btn btn-primary btn-sm" disabled={working} onClick={() => void beginPractice(stage.skill_id!)}>
+                          Start practice
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+
+              <div className="section-title" style={{ marginTop: 0, fontSize: 13, color: 'var(--muted, #9aa4b2)' }}>
+                Due reviews — inside the practice block
+              </div>
+              {dailyPlan.reviews.length === 0 ? (
+                <div className="notice">No reviews are due today. Reviews are scheduled after a passing checkpoint and surface here when due.</div>
               ) : (
-                <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 6 }}>
-                  {plan.slots.map((s) => (
-                    <li key={s.skill_id} className="row-between" style={{ gap: 10 }}>
-                      <span style={{ fontSize: 15, fontWeight: 600 }}>{skillTitle(state, s.skill_id)}</span>
-                      <span className="muted" style={{ fontSize: 13 }}>
-                        {s.minutes} min · due {s.due_date}{s.mastered ? ' · mastered' : ''}
-                      </span>
+                <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0, gap: 8 }}>
+                  {dailyPlan.reviews.map((r) => (
+                    <li key={r.skill_id} className="row-between" style={{ gap: 10, alignItems: 'center' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 600 }}>{r.skill_title}</div>
+                        <div className="muted" style={{ fontSize: 13 }}>
+                          due {r.due_date} · {r.minutes} min
+                          {r.mastered ? ' · mastered' : ''}
+                          {r.deferred && r.reason === 'over_budget' ? ' · over budget' : ''}
+                          {r.deferred && r.reason === 'not_eligible' ? ` · not available${r.lock_reason ? ` (${r.lock_reason})` : ''}` : ''}
+                        </div>
+                      </div>
+                      {!r.deferred ? (
+                        <button className="btn btn-primary btn-sm" disabled={working} onClick={() => void startReview(r.skill_id)}>
+                          Review now
+                        </button>
+                      ) : (
+                        <span className="muted" style={{ fontSize: 13 }}>
+                          {r.reason === 'over_budget' ? `Deferred — cap is ${dailyPlan.review_cap} slots` : 'Not available'}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
-              {plan.deferred.length > 0 && (
-                <div className="notice warn">
-                  Deferred (over budget): {plan.deferred.map((s) => skillTitle(state, s.skill_id)).join(', ')}
-                </div>
-              )}
+              <div className="muted" style={{ fontSize: 12 }}>
+                Practice block absorbs reviews ({dailyPlan.review_cap} slot{dailyPlan.review_cap === 1 ? '' : 's'} of {dailyPlan.review_slot_minutes} min); the wrap-up stage is never pushed out past the hour.
+              </div>
             </div>
           ) : (
-            <div className="notice">Review plan unavailable — will retry on the next refresh.</div>
+            <div className="notice">Daily plan unavailable — will retry on the next refresh.</div>
           )}
+
+          <div className="section-title">Study session</div>
+          <StudySessionCard
+            budget={dailyBudget}
+            titleFor={(id) => skillTitle(state, id)}
+            onLaunchLesson={(skillId) => void startLesson(skillId)}
+            onLaunchPractice={(skillId) => void beginPractice(skillId)}
+          />
 
           <div className="section-title">Continue learning</div>
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

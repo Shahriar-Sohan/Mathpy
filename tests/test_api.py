@@ -409,13 +409,17 @@ def test_migration_applies_once_and_reopen_is_idempotent(db_path):
     conn = sqlite3.connect(str(db_path))
     version_rows = list(conn.execute("SELECT version, name FROM schema_migrations"))
     conn.close()
-    assert [v for v, _ in version_rows] == [1, 2, 3, 4, 5]
+    expected_versions = sorted(
+        int(p.name.split("_")[0])
+        for p in (Path(__file__).resolve().parents[1] / "src" / "mathmentor" / "migrations").glob("*.sql")
+    )
+    assert [v for v, _ in version_rows] == expected_versions
     # re-open: migrations not re-applied, no error
     app2 = create_app(db_path=db_path)
     conn = sqlite3.connect(str(db_path))
     version_rows2 = list(conn.execute("SELECT version FROM schema_migrations"))
     conn.close()
-    assert [v for (v,) in version_rows2] == [1, 2, 3, 4, 5]
+    assert [v for (v,) in version_rows2] == expected_versions
 
 
 def test_migration_re_creates_db_file_from_scratch(tmp_path):

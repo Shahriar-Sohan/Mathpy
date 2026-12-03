@@ -45,6 +45,28 @@ from .diagnostic import (
     current_position,
     generate_questions,
 )
+from .daily_plan import (
+    DEFAULT_DAILY_PLAN_CAPACITY_MINUTES,
+    DueReviewCandidate,
+    build_daily_plan,
+)
+from .session import (
+    EXIT_STATUS_PENDING,
+    EXIT_STATUS_SUBMITTED,
+    FINAL_STAGE,
+    SESSION_STATUS_COMPLETED,
+    SESSION_STATUS_IN_PROGRESS,
+    NoEligibleSkillError,
+    SessionCompletedError,
+    SessionNotFoundError,
+    SessionPausedError,
+    SessionStageError,
+    StaleRevisionError,
+    accrual,
+    build_snapshot,
+    next_stage,
+    snapshot_json,
+)
 from .review import (
     DEFAULT_CAPACITY_MINUTES,
     EVIDENCE_INDEPENDENT_CORRECT,
@@ -499,6 +521,41 @@ class Store:
             ))
         return plan_daily(
             candidates, now, capacity_minutes, include_mastered=True,
+        )
+
+    def daily_plan(self, capacity_minutes=DEFAULT_DAILY_PLAN_CAPACITY_MINUTES):
+        """Time-budgeted daily plan for the injected clock.
+
+        Pure policy over persisted state: the four stages (theory / practice /
+        corrections / exit) are allocated the budget exactly; due reviews are
+        budgeted inside the practice block (exit is never pushed out) and
+        excess reviews are explicitly deferred. Only playable, eligible
+        skills are used. Mastered skills stay due (mastery is never revoked);
+        locked/pending due skills are surfaced as blocked, never offered an
+        action.
+        """
+        self.ensure_review_schedules()
+        now = self._utc_now()
+        eligible = [
+            sid
+            for sid, skill in self.graph.skills.items()
+            if skill.status == "playable" and self.is_eligible(sid)
+        ]
+        candidates = []
+        for entry in self.due_reviews():
+            candidates.append(DueReviewCandidate(
+                skill_id=entry["skill_id"],
+                due_date=entry["due_date"],
+                eligible=entry["eligible"],
+                mastered=entry["mastered"],
+                lock_reason=entry["lock_reason"],
+            ))
+        return build_daily_plan(
+            now,
+            capacity_minutes,
+            eligible_skills=eligible,
+            due_reviews=candidates,
+            include_mastered=True,
         )
 
     def record_hint(self, attempt_id) -> dict:
@@ -1009,6 +1066,475 @@ class Store:
         updated["per_question"] = result["per_question"]
         updated["mastered"] = self.mastered(checkpoint["skill_id"])
         return updated
+
+    # --- timed study sessions (DAILY-02A) ---------------------------------
+
+    def open_session_row(self) -> Optional[dict]:
+        """The current open (in_progress) session row, or None."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT * FROM study_sessions WHERE status = ?"
+                " ORDER BY rowid DESC LIMIT 1",
+                (SESSION_STATUS_IN_PROGRESS,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def latest_session_row(self) -> Optional[dict]:
+        """The most recently started session row (open or completed), or None."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT * FROM study_sessions ORDER BY rowid DESC LIMIT 1"
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def all_sessions(self) -> list:
+        """Every persisted session row, oldest first."""
+        conn = self._connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM study_sessions ORDER BY rowid"
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+    def _session_by_id(self, session_id) -> Optional[dict]:
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT * FROM study_sessions WHERE id = ?", (session_id,)
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def _require_open_session_in_conn(self, conn, session_id, expected_revision) -> dict:
+        """The identity-guarded open-session row, or a refusal.
+
+        Every mutate after start must address the session it was issued for:
+        a stale tab holding session A and revision 1 must never land on the
+        fresh session B that shares that revision. Raises
+        SessionNotFoundError for an unknown id, SessionCompletedError for a
+        row that is not in_progress, or StaleRevisionError on a mismatch —
+        and never mutates anything.
+        """
+        if not isinstance(session_id, str) or not session_id.strip():
+            raise ValueError(f"session_id must be a non-empty string, got {session_id!r}")
+        row = conn.execute(
+            "SELECT * FROM study_sessions WHERE id = ?", (session_id,)
+        ).fetchone()
+        if row is None:
+            raise SessionNotFoundError(f"unknown study session {session_id!r}")
+        row = dict(row)
+        if row["status"] != SESSION_STATUS_IN_PROGRESS:
+            raise SessionCompletedError(
+                f"study session {row['id']!r} is already {row['status']}"
+            )
+        self._check_expected_revision(row, expected_revision)
+        return row
+
+    @staticmethod
+    def _check_expected_revision(row, expected) -> None:
+        """Expected-revision guard: the client must act on the revision it saw."""
+        if not isinstance(expected, int) or isinstance(expected, bool):
+            raise ValueError(f"expected revision must be an integer, got {expected!r}")
+        if expected != int(row["revision"]):
+            raise StaleRevisionError(
+                f"stale revision: expected {expected}, current is {int(row['revision'])}"
+            )
+
+    def _require_eligible_for_exit(self, row) -> None:
+        """The learning skill must be live at the server clock to enter exit."""
+        skill_id = row.get("learning_skill_id")
+        if not skill_id:
+            raise NoEligibleSkillError("session has no eligible learning skill")
+        reason = self.lock_reason(skill_id)
+        if reason is not None:
+            raise NoEligibleSkillError(
+                f"session learning skill {skill_id!r} is not eligible ({reason})"
+            )
+        skill = self.skill(skill_id)
+        if skill is None or skill.exercise_spec is None:
+            raise NoEligibleSkillError(
+                f"session learning skill {skill_id!r} has no exercise spec"
+            )
+
+    def _ensure_exit_question_in_conn(self, conn, row, now) -> dict:
+        """Fresh, one-time, server-issued exit question for an exit-stage session.
+
+        Issued exactly once per session — a pending question is never re-issued
+        and is never re-used by another session. Does NOT bump the revision;
+        it is an artifact of the session's state, not a new transition.
+        """
+        skill_id = row.get("learning_skill_id")
+        skill = self.skill(skill_id) if skill_id else None
+        if skill is None or skill.exercise_spec is None:
+            raise NoEligibleSkillError(
+                f"session has no eligible learning skill ({skill_id!r})"
+            )
+        existing = conn.execute(
+            "SELECT * FROM session_exit_questions WHERE session_id = ?",
+            (row["id"],),
+        ).fetchone()
+        if existing is not None:
+            return dict(existing)
+        seed = secrets.randbelow(MAX_SEED)
+        question = attach_skill(generate_question(skill.exercise_spec, seed), skill_id)
+        question_id = f"exit_{secrets.token_hex(12)}"
+        conn.execute(
+            "INSERT INTO session_exit_questions (session_id, id, skill_id, kind, prompt,"
+            " answer_kind, answer_value, seed, status, correct, graded, verified,"
+            " parsed, message, created_at, submitted_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, 0, NULL, NULL, ?, NULL)",
+            (
+                row["id"], question_id, skill_id, question.kind, question.prompt,
+                question.answer.kind, question.answer.value, question.seed,
+                EXIT_STATUS_PENDING, now,
+            ),
+        )
+        return dict(conn.execute(
+            "SELECT * FROM session_exit_questions WHERE session_id = ?",
+            (row["id"],),
+        ).fetchone())
+
+    def _require_usable_open_row(self, row) -> dict:
+        """Refuse to start over a no-usable-target open row (legacy evidence)."""
+        if not row.get("learning_skill_id"):
+            raise NoEligibleSkillError(
+                f"existing open session {row['id']!r} has no eligible learning skill "
+                "(pre-fix legacy row) — refusing to start a new session; the row is "
+                "preserved as evidence, never deleted"
+            )
+        return row
+
+    def start_session(self, capacity_minutes=DEFAULT_DAILY_PLAN_CAPACITY_MINUTES) -> dict:
+        """Start the day's study session — idempotently.
+
+        Fails closed on an empty target: when the daily plan proposes no
+        eligible learning skill, no row is created — a session with no skill
+        could never reach the exit stage and would be permanently
+        unfinishable. An existing open row is the authoritative one; when that
+        row is unusable (no learning skill, e.g. a legacy row predating this
+        guard) the start is refused with a clear error and the row is kept as
+        evidence, never deleted.
+
+        The check-and-insert is serialized with BEGIN IMMEDIATE, so two
+        concurrent starts yield the same ID with exactly one open row — a
+        partial unique index enforces the same invariant at the database.
+
+        Returns the open session row. A second call never creates a second
+        session: the existing open session is returned unchanged (a different
+        budget argument is ignored — the snapshot is immutable).
+        """
+        plan = self.daily_plan(capacity_minutes=capacity_minutes)
+        if not plan.learning_skill_id:
+            raise NoEligibleSkillError(
+                "daily plan has no eligible learning skill — cannot start a study session"
+            )
+        snapshot = build_snapshot(plan)
+        now = self._utc_now()
+        conn = self._connect()
+        committed = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            existing = conn.execute(
+                "SELECT * FROM study_sessions WHERE status = ?"
+                " ORDER BY rowid DESC LIMIT 1",
+                (SESSION_STATUS_IN_PROGRESS,),
+            ).fetchone()
+            if existing is not None:
+                row = dict(existing)
+                conn.execute("COMMIT")
+                committed = True
+                return self._require_usable_open_row(row)
+            session_id = f"sess_{secrets.token_hex(12)}"
+            try:
+                conn.execute(
+                    "INSERT INTO study_sessions (id, status, date, capacity_minutes,"
+                    " learning_skill_id, plan_json, current_stage, revision,"
+                    " active_seconds, paused_at, created_at, last_event_at, completed_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        session_id, SESSION_STATUS_IN_PROGRESS, plan.date,
+                        plan.capacity_minutes, plan.learning_skill_id,
+                        snapshot_json(snapshot), "theory", 1, 0, None, now, now, None,
+                    ),
+                )
+                conn.execute("COMMIT")
+                committed = True
+            except sqlite3.IntegrityError:
+                # Lost the race against a concurrent starter — the winner's
+                # row is now the open one. Re-read and return it.
+                conn.execute("ROLLBACK")
+                row = conn.execute(
+                    "SELECT * FROM study_sessions WHERE status = ?"
+                    " ORDER BY rowid DESC LIMIT 1",
+                    (SESSION_STATUS_IN_PROGRESS,),
+                ).fetchone()
+                if row is None:
+                    raise NoEligibleSkillError("concurrently started session disappeared")
+                return self._require_usable_open_row(dict(row))
+            return self._session_by_id(session_id)
+        finally:
+            if not committed:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            conn.close()
+
+    def pause_session(self, session_id, expected_revision) -> dict:
+        """Pause the session. Idempotent no-op when already paused.
+
+        Active time accrues for the window since the last event (bounded by the
+        idle cap); paused wall-clock never counts. The exit question is never
+        deleted or re-issued by a pause — it is preserved exactly as issued.
+        """
+        conn = self._connect()
+        committed = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._require_open_session_in_conn(conn, session_id, expected_revision)
+            if row["paused_at"] is not None:
+                conn.execute("COMMIT")
+                committed = True
+                return row
+            now = self._utc_now()
+            elapsed, new_last = accrual(row["last_event_at"], now)
+            new_active = int(row["active_seconds"]) + elapsed
+            cursor = conn.execute(
+                "UPDATE study_sessions SET paused_at = ?, active_seconds = ?,"
+                " last_event_at = ?, revision = ?"
+                " WHERE id = ? AND status = ? AND revision = ?",
+                (
+                    now, new_active, new_last, int(row["revision"]) + 1,
+                    row["id"], SESSION_STATUS_IN_PROGRESS, int(row["revision"]),
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise StaleRevisionError("session state changed before the pause could land")
+            conn.execute("COMMIT")
+            committed = True
+        finally:
+            if not committed:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            conn.close()
+        return self._session_by_id(session_id)
+
+    def resume_session(self, session_id, expected_revision) -> dict:
+        """Resume the session. Idempotent no-op when already active.
+
+        The paused wall-clock never accrues; the window since the resume event
+        is what counts from here.
+        """
+        conn = self._connect()
+        committed = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._require_open_session_in_conn(conn, session_id, expected_revision)
+            if row["paused_at"] is None:
+                conn.execute("COMMIT")
+                committed = True
+                return row
+            now = self._utc_now()
+            cursor = conn.execute(
+                "UPDATE study_sessions SET paused_at = NULL, last_event_at = ?,"
+                " revision = ?"
+                " WHERE id = ? AND status = ? AND revision = ?",
+                (
+                    now, int(row["revision"]) + 1,
+                    row["id"], SESSION_STATUS_IN_PROGRESS, int(row["revision"]),
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise StaleRevisionError("session state changed before the resume could land")
+            conn.execute("COMMIT")
+            committed = True
+        finally:
+            if not committed:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            conn.close()
+        return self._session_by_id(session_id)
+
+    def advance_session(self, session_id, expected_revision) -> dict:
+        """Advance the session to the next plan stage.
+
+        Re-checks the learning skill at the server clock when entering the exit
+        stage; the exit question is issued in the same transaction. Advancing
+        past the terminal stage is refused. Revision must match the caller's
+        view or a StaleRevisionError is raised — no state changes on failure.
+        """
+        conn = self._connect()
+        committed = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._require_open_session_in_conn(conn, session_id, expected_revision)
+            current = row["current_stage"]
+            next_ = next_stage(current)
+            if next_ is None:
+                raise SessionStageError("cannot advance past the exit stage")
+            if next_ == FINAL_STAGE:
+                self._require_eligible_for_exit(row)
+            now = self._utc_now()
+            paused = row["paused_at"] is not None
+            if paused:
+                # Paused wall-clock never accrues: the transition is a navigation
+                # event, not active work. The clock is held until resume.
+                elapsed = 0
+                new_last = format_utc(require_utc(row["last_event_at"], what="last_event_at"))
+            else:
+                elapsed, new_last = accrual(row["last_event_at"], now)
+            new_active = int(row["active_seconds"]) + elapsed
+            cursor = conn.execute(
+                "UPDATE study_sessions SET current_stage = ?, active_seconds = ?,"
+                " last_event_at = ?, revision = ?"
+                " WHERE id = ? AND status = ? AND revision = ?",
+                (
+                    next_, new_active, new_last, int(row["revision"]) + 1,
+                    row["id"], SESSION_STATUS_IN_PROGRESS, int(row["revision"]),
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise StaleRevisionError("session state changed before the advance could land")
+            if next_ == FINAL_STAGE:
+                self._ensure_exit_question_in_conn(conn, row, now)
+            conn.execute("COMMIT")
+            committed = True
+        finally:
+            if not committed:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            conn.close()
+        return self._session_by_id(session_id)
+
+    def exit_question_row(self) -> Optional[dict]:
+        """The open session's exit question, or None (not at exit / no question).
+
+        Lazily issues the one-time exit question when the session is in the
+        exit stage and none exists yet — the same get-or-issue invariant the
+        advance path enforces, so the exit view is never empty.
+        """
+        row = self.open_session_row()
+        if row is None or row["current_stage"] != FINAL_STAGE:
+            return None
+        now = self._utc_now()
+        conn = self._connect()
+        try:
+            with conn:
+                return self._ensure_exit_question_in_conn(conn, row, now)
+        finally:
+            conn.close()
+
+    def exit_question_for(self, session_id) -> Optional[dict]:
+        """Read-only fetch of a session's exit question row (no issue, no bump)."""
+        conn = self._connect()
+        try:
+            row = conn.execute(
+                "SELECT * FROM session_exit_questions WHERE session_id = ?",
+                (session_id,),
+            ).fetchone()
+            return dict(row) if row is not None else None
+        finally:
+            conn.close()
+
+    def submit_exit_question(self, session_id, expected_revision, raw_answer) -> dict:
+        """Grade the session's one-time exit question, then complete the session.
+
+        One-shot: a submitted question is immutable. The exit question is the
+        only artifact graded here — previous checkpoints/reviews are untouched.
+
+        A paused session cannot be completed: pausing must never let the
+        learner slip past the guard. The question is preserved as-is and the
+        resume path is the documented way back.
+        """
+        if not isinstance(raw_answer, str) or not raw_answer.strip():
+            raise ValueError("answer must be a non-empty string")
+        conn = self._connect()
+        committed = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            row = self._require_open_session_in_conn(conn, session_id, expected_revision)
+            if row["current_stage"] != FINAL_STAGE:
+                raise SessionStageError(
+                    "the session has not reached the exit stage"
+                )
+            if row["paused_at"] is not None:
+                raise SessionPausedError(
+                    "the session is paused — resume it before submitting the exit question"
+                )
+            now = self._utc_now()
+            question = self._ensure_exit_question_in_conn(conn, row, now)
+            if question["status"] == EXIT_STATUS_SUBMITTED:
+                raise SessionCompletedError(
+                    "the exit question has already been submitted"
+                )
+            spec = AnswerSpec(
+                kind=question["answer_kind"],
+                value=question["answer_value"],
+                intent=ANSWER_INTENT_FOR_FAMILY.get(question["kind"]),
+            )
+            result = grade_answer_spec(spec, raw_answer)
+            graded = 1 if result.parsed is not None else 0
+            verified = 1 if (result.correct and result.parsed is not None) else 0
+            elapsed, new_last = accrual(row["last_event_at"], now)
+            new_active = int(row["active_seconds"]) + elapsed
+            cursor = conn.execute(
+                "UPDATE session_exit_questions SET status = ?, correct = ?,"
+                " graded = ?, verified = ?, parsed = ?, message = ?, submitted_at = ?"
+                " WHERE session_id = ? AND status = ?",
+                (
+                    EXIT_STATUS_SUBMITTED,
+                    1 if result.correct else 0,
+                    graded,
+                    verified,
+                    str(result.parsed) if result.parsed is not None else None,
+                    result.message,
+                    now,
+                    row["id"],
+                    EXIT_STATUS_PENDING,
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise SessionCompletedError(
+                    "the exit question has already been submitted"
+                )
+            cursor = conn.execute(
+                "UPDATE study_sessions SET status = ?, last_event_at = ?,"
+                " active_seconds = ?, revision = ?, completed_at = ?"
+                " WHERE id = ? AND status = ? AND revision = ?",
+                (
+                    SESSION_STATUS_COMPLETED, new_last, new_active,
+                    int(row["revision"]) + 1, now,
+                    row["id"], SESSION_STATUS_IN_PROGRESS, int(row["revision"]),
+                ),
+            )
+            if cursor.rowcount != 1:
+                raise StaleRevisionError("session state changed before the exit submission could land")
+            conn.execute("COMMIT")
+            committed = True
+        finally:
+            if not committed:
+                try:
+                    conn.execute("ROLLBACK")
+                except sqlite3.Error:
+                    pass
+            conn.close()
+        return self._session_by_id(session_id)
+
 
     def all_rows(self) -> list:
         conn = self._connect()

@@ -31,8 +31,31 @@ Behavior:
 - Backend: `curl http://127.0.0.1:<backend port>/api/health`
 - Frontend: `curl http://127.0.0.1:<frontend port>/`
 - Proxied: `curl http://127.0.0.1:<frontend port>/api/health`
-- Core tests: `.venv/Scripts/python.exe -m pytest` — **354 passed / 1 warning** (as of this snapshot)
-- Browser suite (Edge, all tests, **isolated** — never touches the production stack): `cd frontend && npx playwright test` — journey (4), checkpoint/review (5), diagnostic (5) — **14 tests** (as of this snapshot); each suite builds its own frontend in a temp dir under `.scratch/e2e-*` against a temp SQLite DB
+- Core tests: `.venv/Scripts/python.exe -m pytest` — **474 passed / 1 skip** (as of this snapshot)
+- Browser suite (Edge, all tests, **isolated** — never touches the production stack): `cd frontend && npx playwright test --workers=1` — journey (4), checkpoint/review (5), diagnostic (5), daily-plan (4), study-session (4) — **22 tests** (as of this snapshot); each suite builds its own frontend in a temp dir under `.scratch/e2e-*` against a temp SQLite DB
+
+## Study sessions
+
+The Today view carries a **Study session** card that drives the timed, resumable daily study session (DAILY-02A/B) through the existing backend — no frontend grading, never a fake “work done” badge. The session is a single, server-side, at-most-one-open-session row with an immutable plan snapshot (frozen at start), the four plan stages (theory / practice / corrections / exit), an explicit revision counter, pause state, and capped active-time accrual.
+
+What a learner can do from the card:
+- **Start** the session for the budget selected on the Today view (start is idempotent — a second start never creates a second session; the frozen budget is shown).
+- **See** the persisted stage, skill, planned minutes and measured active time (server-accrued, bounded — it never ticks a wall clock while idle or while you are away).
+- **Advance** explicitly to the next stage (theory → practice → corrections → exit); the exit stage is terminal and never shows an “advance”.
+- **Launch** the real lesson (theory) or practice (practice stage) for the session's learning skill via the shared Today-view callbacks; visiting those views and returning recovers the current stage / ID / revision from the persisted session.
+- **Pause / resume** the session (paused wall-clock never accrues; a paused exit submit is disabled, and the server refuses one too).
+- **Wrap up** at the exit stage with the server-issued, one-time graded exit question. The backend grades it — `verified` / `incorrect` / `unverified` — and never counts as mastery. Refreshing after submit shows the result without replay or resubmit.
+
+Honest limits: the corrections stage is reflection-only today — the backend does not produce a per-mistake corrections artifact, so no specific mistakes are claimed there (or anywhere). The session never unlocks or grants anything; mastery still comes from a passing checkpoint.
+
+API contract (see TEST-REPORT.md for the full HTTP table): `POST /api/session/start`, `GET /api/session`, `POST /api/session/pause|resume|advance`, `GET /api/session/exit`, `POST /api/session/exit/submit`. Mutations require `{session_id, revision}`; a stale click is refused with 409 carrying the authoritative current session — the card shows the message and re-renders the server's state, never silently retries.
+
+Run the session e2e suite (isolated, never touches the live stack):
+
+```powershell
+cd frontend
+npx playwright test e2e/study-session.spec.ts --workers=1
+```
 
 ## Rebuild / restart (correct order)
 

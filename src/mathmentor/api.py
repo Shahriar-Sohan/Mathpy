@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from .diagnostic import (
@@ -20,6 +21,20 @@ from .diagnostic import (
     DiagnosticError,
     current_position,
     evaluate_run,
+)
+from .daily_plan import DEFAULT_DAILY_PLAN_CAPACITY_MINUTES, REVIEW_SLOT_MINUTES
+from .session import (
+    FINAL_STAGE,
+    NoEligibleSkillError,
+    SessionCompletedError,
+    SessionNotFoundError,
+    SessionPausedError,
+    SessionStageError,
+    StaleRevisionError,
+    exit_question_contract,
+    exit_result_contract,
+    parse_snapshot,
+    session_row_to_view,
 )
 from .manifest import load_default_graph
 from .review import DEFAULT_CAPACITY_MINUTES
@@ -177,6 +192,29 @@ class DiagnosticStartRequest(BaseModel):
 
 
 class DiagnosticAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1)
+
+
+class SessionStartRequest(BaseModel):
+    capacity_minutes: int = Field(default=DEFAULT_DAILY_PLAN_CAPACITY_MINUTES)
+
+
+class SessionRevisionRequest(BaseModel):
+    """Identity + revision required on every mutate after start.
+
+    The session_id pins the target: a stale tab holding session A and
+    revision 1 must not be applied to the fresh session B that shares that
+    revision — the guard is in the store, and the 409 body carries the
+    authoritative current session.
+    """
+
+    session_id: str = Field(min_length=1)
+    revision: int = Field(...)
+
+
+class SessionExitSubmitRequest(BaseModel):
+    session_id: str = Field(min_length=1)
+    revision: int = Field(...)
     answer: str = Field(min_length=1)
 
 
@@ -567,6 +605,69 @@ def create_app(db_path=None, graph=None, clock=None) -> FastAPI:
             "checkpoint": _checkpoint_view(store, attempt["skill_id"]),
         }
 
+    @app.get("/api/daily-plan")
+    def get_daily_plan(minutes: int = Query(default=DEFAULT_DAILY_PLAN_CAPACITY_MINUTES)):
+        """Time-budgeted daily plan for the injected clock.
+
+        Separate, backward-compatible route: /api/plan (due-only review budget)
+        is left untouched. Stages name the activity, the skill and the minutes;
+        buttons appear only where the backend supports the flow. Due reviews
+        are budgeted inside the practice block (exit never pushed out) and
+        excess reviews are explicitly deferred. Locked/pending due skills are
+        surfaced as blocked, never offered an action.
+        """
+        try:
+            plan = store.daily_plan(capacity_minutes=minutes)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+
+        def skill_title(skill_id):
+            skill = store.skill(skill_id)
+            return skill.title if skill is not None else skill_id
+
+        stages = [
+            {
+                "stage": stage.stage,
+                "label": stage.label,
+                "skill_id": stage.skill_id,
+                "skill_title": skill_title(stage.skill_id) if stage.skill_id else None,
+                "minutes": stage.minutes,
+                "action": stage.action,
+                "note": stage.note,
+            }
+            for stage in plan.stages
+        ]
+        reviews = [
+            {
+                "skill_id": r.skill_id,
+                "skill_title": skill_title(r.skill_id),
+                "due_date": r.due_date,
+                "minutes": r.minutes,
+                "mastered": r.mastered,
+                "eligible": r.eligible,
+                "lock_reason": r.lock_reason,
+                "deferred": r.deferred,
+                "reason": r.reason,
+            }
+            for r in plan.reviews
+        ]
+        return {
+            "date": plan.date,
+            "capacity_minutes": plan.capacity_minutes,
+            "learning_skill_id": plan.learning_skill_id,
+            "learning_skill_title": skill_title(plan.learning_skill_id) if plan.learning_skill_id else None,
+            "eligible_skills": list(plan.eligible_skills),
+            "stages": stages,
+            "reviews": reviews,
+            "review_cap": plan.review_cap,
+            "review_slot_minutes": REVIEW_SLOT_MINUTES,
+            "review_accepted": plan.review_accepted,
+            "review_deferred_over_budget": plan.review_deferred_over_budget,
+            "review_blocked": plan.review_blocked,
+            "used_minutes": plan.used_minutes,
+            "remaining_minutes": plan.remaining_minutes,
+        }
+
     @app.get("/api/plan")
     def get_plan(minutes: int = Query(default=DEFAULT_CAPACITY_MINUTES)):
         try:
@@ -645,6 +746,143 @@ def create_app(db_path=None, graph=None, clock=None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
         return _diagnostic_view(store, raw)
+
+    # --- timed study sessions (DAILY-02A) ──────────────────────────────────
+
+    def _session_view(store) -> Optional[Dict[str, Any]]:
+        """Private-safe presentation view of the latest session, or None.
+
+        The snapshot is immutable (frozen at start); the live fields (stage,
+        revision, pause state, accrued time) come from the persisted row.
+        """
+        row = store.latest_session_row()
+        if row is None:
+            return None
+        try:
+            snapshot = parse_snapshot(row["plan_json"])
+            return session_row_to_view(row, snapshot)
+        except ValueError as exc:
+            raise HTTPException(status_code=500, detail=f"unreadable session snapshot: {exc}")
+
+    def _exit_view(store, row=None) -> Optional[Dict[str, Any]]:
+        """Private-safe exit view for the latest session (pending question or
+        graded result). Never leaks the refreshed keys."""
+        row = row or store.latest_session_row()
+        if row is None:
+            return None
+        question = None
+        if row["current_stage"] == FINAL_STAGE:
+            if row["status"] == "in_progress":
+                question = store.exit_question_row()
+            else:
+                question = store.exit_question_for(row["id"])
+        if question is None:
+            return None
+        view = exit_question_contract(question)
+        if question["status"] == "submitted":
+            result = exit_result_contract(question)
+            view.update({
+                "verified": result["verified"],
+                "graded": result["graded"],
+                "correct": result["correct"],
+                "parsed": result["parsed"],
+                "message": result["message"],
+            })
+        return view
+
+    def _session_conflict_body(exc, store):
+        """The authoritative current view travels with every refusal."""
+        return JSONResponse(
+            status_code=409,
+            content={"detail": str(exc), "session": _session_view(store), "exit": _exit_view(store)},
+        )
+
+    @app.get("/api/session")
+    def get_session():
+        return {"session": _session_view(store)}
+
+    @app.post("/api/session/start")
+    def start_session(body: Optional[SessionStartRequest] = None):
+        capacity = body.capacity_minutes if body is not None else DEFAULT_DAILY_PLAN_CAPACITY_MINUTES
+        try:
+            session_row = store.start_session(capacity_minutes=capacity)
+        except NoEligibleSkillError as exc:
+            # No usable target (empty plan, or a no-skill legacy row preserved as
+            # evidence): refusing to create/serve an unfinishable row.
+            raise HTTPException(status_code=422, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"session": _session_view(store), "started": session_row["revision"] == 1}
+
+    @app.post("/api/session/pause")
+    def pause_session(body: SessionRevisionRequest):
+        try:
+            store.pause_session(body.session_id, body.revision)
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except SessionCompletedError as exc:
+            return _session_conflict_body(exc, store)
+        except StaleRevisionError as exc:
+            return _session_conflict_body(exc, store)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"session": _session_view(store)}
+
+    @app.post("/api/session/resume")
+    def resume_session(body: SessionRevisionRequest):
+        try:
+            store.resume_session(body.session_id, body.revision)
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except SessionCompletedError as exc:
+            return _session_conflict_body(exc, store)
+        except StaleRevisionError as exc:
+            return _session_conflict_body(exc, store)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"session": _session_view(store)}
+
+    @app.post("/api/session/advance")
+    def advance_session(body: SessionRevisionRequest):
+        try:
+            store.advance_session(body.session_id, body.revision)
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except SessionCompletedError as exc:
+            return _session_conflict_body(exc, store)
+        except StaleRevisionError as exc:
+            return _session_conflict_body(exc, store)
+        except NoEligibleSkillError as exc:
+            return _session_conflict_body(exc, store)
+        except SessionStageError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"session": _session_view(store)}
+
+    @app.get("/api/session/exit")
+    def get_session_exit():
+        return {"session": _session_view(store), "exit": _exit_view(store)}
+
+    @app.post("/api/session/exit/submit")
+    def submit_session_exit(body: SessionExitSubmitRequest):
+        try:
+            store.submit_exit_question(body.session_id, body.revision, body.answer)
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+        except SessionCompletedError as exc:
+            return _session_conflict_body(exc, store)
+        except StaleRevisionError as exc:
+            return _session_conflict_body(exc, store)
+        except SessionPausedError as exc:
+            return _session_conflict_body(exc, store)
+        except NoEligibleSkillError as exc:
+            return _session_conflict_body(exc, store)
+        except SessionStageError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        return {"session": _session_view(store), "exit": _exit_view(store)}
 
     return app
 
