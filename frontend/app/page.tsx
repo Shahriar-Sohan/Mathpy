@@ -494,6 +494,9 @@ export default function Page() {
                   <button className="btn btn-primary" onClick={() => void startLesson(continueTarget.id)}>
                     Continue Learning →
                   </button>
+                  <a className="btn btn-ghost" href="/exams" style={{ minHeight: 44, fontSize: 14 }}>
+                    Timed practice →
+                  </a>
                 </div>
               </>
             ) : (

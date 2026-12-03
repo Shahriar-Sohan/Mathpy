@@ -10,6 +10,7 @@ already reveals.
 """
 from __future__ import annotations
 
+import sqlite3
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
@@ -37,7 +38,9 @@ from .session import (
     session_row_to_view,
 )
 from .manifest import load_default_graph
-from .review import DEFAULT_CAPACITY_MINUTES
+from .mock_catalog import build_mock_catalog
+from .mock_routes import create_mock_router
+from .review import DEFAULT_CAPACITY_MINUTES, require_utc
 from .store import (
     MAX_HINT_LEVEL,
     AttemptNotFoundError,
@@ -376,11 +379,59 @@ def _diagnostic_view(store: Store, raw: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def create_app(db_path=None, graph=None, clock=None) -> FastAPI:
+def create_app(db_path=None, graph=None, clock=None, *, mock_definitions=None) -> FastAPI:
+    """Build the app.
+
+    ``mock_definitions`` selects the trusted timed-mock registry mounted at
+    ``/api/mock``:
+
+    * ``None`` (default) wires the trusted original counting-starter catalog
+      via :func:`~mathmentor.mock_catalog.build_mock_catalog`;
+    * an explicit mapping or callable provider is used exactly as supplied —
+      including an explicit ``{}`` (empty registry), and
+    * in every case the caller-supplied registry replaces the default; the
+      defaults are never mixed in.
+    """
     app = FastAPI(title="MathMentor API", version=SERVICE_VERSION)
     store = Store(db_path=db_path, graph=graph, clock=clock)
     app.state.store = store
     app.state.graph = store.graph
+
+    # --- isolated timed-mock router (EXAM06) ────────────────------------------
+
+    # Mounted with the trusted in-process registry the caller supplies.
+    # The default (``mock_definitions=None``) wires the trusted original
+    # counting-starter catalog (``build_mock_catalog()``); an explicit ``{}``
+    # remains an empty registry and a caller-supplied mapping/provider
+    # replaces the default — the defaults are never mixed in. The router
+    # runs against the SAME explicit database the app store resolved: one
+    # fresh short-lived connection per operation, closed by the router,
+    # never a new default path, never a cached connection or module-global
+    # store. Sitting state is in-process only; finalised results are
+    # archived through the existing mock_archive path inside the store's
+    # database. The clock is the store's injected clock, normalised to an
+    # aware UTC datetime the mock router requires.
+
+    def _mock_clock():
+        return require_utc(store.clock(), what="clock")
+
+    def _mock_connection():
+        conn = sqlite3.connect(str(store.db_path))
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+
+    if mock_definitions is None:
+        mock_definitions = build_mock_catalog()
+
+    app.include_router(
+        create_mock_router(
+            mock_definitions,
+            _mock_clock,
+            _mock_connection,
+        ),
+        prefix="/api/mock",
+    )
 
     @app.get("/api/health")
     def health():
