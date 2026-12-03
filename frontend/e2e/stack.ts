@@ -23,6 +23,7 @@ export interface IsolatedStack {
   setReviewDueToday: (skillId: string, today: string) => void;
   getCurrentReviewAttemptAnswer: () => string | null;
   getCurrentExitAnswer: () => string | null;
+  getCurrentRetryAnswer: () => string | null;
   getCurrentDiagnosticAnswer: () => string | null;
   getDiagnosticRunState: () => { status: string | null; count: number | null; correct: number | null };
   getDiagnosticRowCount: () => number;
@@ -263,6 +264,20 @@ print(json.dumps(row[0] if row else None))
 import sqlite3, json
 row = sqlite3.connect(${JSON.stringify(dbPath)}).execute(
   "SELECT answer_value FROM session_exit_questions WHERE session_id = (SELECT id FROM study_sessions ORDER BY rowid DESC LIMIT 1) LIMIT 1"
+).fetchone()
+print(json.dumps(row[0] if row else None))
+`;
+      const raw = callPython(script);
+      if (!raw) return null;
+      try { return (JSON.parse(raw) as string | null) ?? null; } catch { return null; }
+    },
+    getCurrentRetryAnswer: (): string | null => {
+      // The fresh retry is a normal practice attempt — its private answer only
+      // ever lives in this temp DB; the browser never sees it.
+      const script = `
+import sqlite3, json
+row = sqlite3.connect(${JSON.stringify(dbPath)}).execute(
+  "SELECT answer_value FROM attempts WHERE attempt_kind = 'practice' AND status = 'in_progress' ORDER BY created_at DESC LIMIT 1"
 ).fetchone()
 print(json.dumps(row[0] if row else None))
 `;

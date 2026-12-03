@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Optional
 
 from . import checkpoints as cp
+from . import remediation
 from .contracts import AnswerSpec, CurriculumGraph, SkillNode
 from .content import ANSWER_INTENT_FOR_FAMILY, attach_skill, generate_question
 from .grading import grade_answer_spec
@@ -1535,6 +1536,113 @@ class Store:
             conn.close()
         return self._session_by_id(session_id)
 
+
+    # --- mistake repair: bounded recent mistakes + fresh retries ----------
+
+    def recent_practice_mistakes(self) -> list:
+        """The graded-incorrect practice mistakes a retry may legitimately target.
+
+        Only practice attempts on playable skills are kept: submitted, graded,
+        wrong, and with a concrete parsed answer. Review attempts, unsubmitted
+        rows, correct rows, unparseable rows and rows on non-playable (pending)
+        skills are all excluded. The list is ordered most-recent-first
+        (deterministic: ties broken by id descending); the API layer bounds
+        it for display and reports the full untruncated count alongside it.
+        """
+        conn = self._connect()
+        try:
+            rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT * FROM attempts"
+                    " WHERE status = 'submitted' AND graded = 1 AND correct = 0"
+                    "   AND attempt_kind = 'practice'"
+                ).fetchall()
+            ]
+        finally:
+            conn.close()
+        kept = []
+        for row in rows:
+            skill = self.skill(row["skill_id"])
+            if skill is None or skill.status != "playable":
+                continue
+            kept.append(row)
+        return remediation.select_mistakes(kept, limit=None)
+
+    def start_retry_attempt(self, attempt_id) -> dict:
+        """Start a fresh practice attempt for a real graded-incorrect practice mistake.
+
+        Guards: the attempt must exist, be a practice row (not a review row),
+        be a submitted graded-incorrect mistake (never a correct/hinted-verified
+        row), and be on a skill still eligible for practice. The fresh prompt
+        must differ from the failed prompt; generation is bounded and, when the
+        generator has no distinct prompt available (small/degenerate space), a
+        RetryGenerationError is raised instead of silently reusing the old one.
+        """
+        attempt = self.require_attempt(attempt_id)
+        if attempt.get("attempt_kind") != ATTEMPT_KIND_PRACTICE:
+            raise WrongAttemptKindError(
+                f"attempt {attempt_id!r} is a {attempt.get('attempt_kind')!r} attempt; "
+                "retries only start from practice mistakes"
+            )
+        if attempt["status"] != STATUS_SUBMITTED:
+            raise remediation.NotWrongPracticeAttemptError(
+                f"attempt {attempt_id!r} is not submitted yet"
+            )
+        if not (int(attempt.get("graded") or 0) == 1 and int(attempt.get("correct") or 0) == 0):
+            raise remediation.NotWrongPracticeAttemptError(
+                f"attempt {attempt_id!r} is not a graded-incorrect practice mistake"
+            )
+        skill_id = attempt["skill_id"]
+        skill = self.skill(skill_id)
+        if skill is None:
+            raise SkillNotFoundError(skill_id)
+        if skill.status != "playable":
+            raise SkillUnavailableError(
+                "pending", f"skill {skill_id!r} is not playable yet"
+            )
+        unmet = self.unmet_prerequisites(skill_id)
+        if unmet:
+            raise SkillUnavailableError(
+                "locked",
+                f"skill {skill_id!r} is locked until prerequisite(s) mastered: {', '.join(unmet)}",
+            )
+        spec = skill.exercise_spec
+        if spec is None:
+            raise StoreError(f"playable skill {skill_id!r} has no exercise spec")
+        failed_prompt = attempt["prompt"]
+        now = self._utc_now()
+        for _ in range(remediation.RETRY_MAX_GENERATION_ATTEMPTS):
+            seed = secrets.randbelow(MAX_SEED)
+            question = attach_skill(generate_question(spec, seed), skill_id)
+            if question.prompt == failed_prompt:
+                continue
+            attempt_id_new = f"att_{secrets.token_hex(12)}"
+            conn = self._connect()
+            try:
+                with conn:
+                    conn.execute(
+                        "INSERT INTO attempts (id, skill_id, kind, prompt, answer_kind,"
+                        " answer_value, seed, status, hint_level, assistance, parsed,"
+                        " correct, verified, graded, message, created_at, updated_at, submitted_at,"
+                        " attempt_kind)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (attempt_id_new, skill_id, question.kind, question.prompt,
+                         question.answer.kind, question.answer.value, seed,
+                         STATUS_IN_PROGRESS, 0, "none", None, None, 0, 0, None,
+                         now, now, None, ATTEMPT_KIND_PRACTICE),
+                    )
+            finally:
+                conn.close()
+            created = self.get_attempt(attempt_id_new)
+            if created is None:
+                raise StoreError(f"retry attempt {attempt_id_new!r} missing after insert")
+            return created
+        raise remediation.RetryGenerationError(
+            f"could not generate a distinct prompt for {skill_id!r} within "
+            f"{remediation.RETRY_MAX_GENERATION_ATTEMPTS} attempts; the generator "
+            "space for this skill appears degenerate"
+        )
 
     def all_rows(self) -> list:
         conn = self._connect()

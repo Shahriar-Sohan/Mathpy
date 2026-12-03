@@ -24,6 +24,12 @@ from .diagnostic import (
     evaluate_run,
 )
 from .daily_plan import DEFAULT_DAILY_PLAN_CAPACITY_MINUTES, REVIEW_SLOT_MINUTES
+from .remediation import (
+    MISTAKE_LIMIT,
+    NotWrongPracticeAttemptError,
+    RetryGenerationError,
+    recommend_worked_example,
+)
 from .session import (
     FINAL_STAGE,
     NoEligibleSkillError,
@@ -934,6 +940,73 @@ def create_app(db_path=None, graph=None, clock=None, *, mock_definitions=None) -
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc))
         return {"session": _session_view(store), "exit": _exit_view(store)}
+
+    # --- mistake repair: bounded mistakes + fresh retries ─────────────────
+
+    def _mistake_view(mistake):
+        skill = store.skill(mistake["skill_id"])
+        if skill is None:
+            return None
+        lesson = LESSONS.get(mistake["skill_id"])
+        def _title(sid):
+            sk = store.skill(sid)
+            return sk.title if sk is not None else sid
+
+        worked = recommend_worked_example(
+            mistake["skill_id"],
+            skill,
+            eligible_reason_of=lambda sid: store.lock_reason(sid),
+            example_of=lambda sid: WORKED_EXAMPLES.get(sid),
+            title_of=_title,
+        )
+        return {
+            "attempt_id": mistake["id"],
+            "skill_id": mistake["skill_id"],
+            "skill_title": skill.title,
+            "prompt": mistake["prompt"],
+            "parsed": mistake["parsed"],
+            "assistance": mistake.get("assistance", "none"),
+            "hint_level": mistake.get("hint_level", 0),
+            "message": mistake.get("message"),
+            "created_at": mistake.get("created_at"),
+            "submitted_at": mistake.get("submitted_at"),
+            "why": lesson.get("why") if isinstance(lesson, dict) else None,
+            "worked_example": worked,
+        }
+
+    @app.get("/api/remediation/mistakes")
+    def list_mistakes(limit: int = Query(default=MISTAKE_LIMIT, ge=1, le=50)):
+        rows = store.recent_practice_mistakes()
+        total = len(rows)
+        rows = rows[:limit]
+        mistakes = []
+        for row in rows:
+            view = _mistake_view(row)
+            if view is not None:
+                mistakes.append(view)
+        return {"mistakes": mistakes, "total": total}
+
+    @app.post("/api/remediation/{attempt_id}/retry")
+    def start_retry(attempt_id: str):
+        try:
+            attempt = store.start_retry_attempt(attempt_id)
+        except AttemptNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown attempt {attempt_id!r}")
+        except SkillNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=f"unknown skill {attempt_id!r}")
+        except SkillUnavailableError as exc:
+            raise HTTPException(status_code=403, detail=str(exc))
+        except WrongAttemptKindError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except NotWrongPracticeAttemptError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except RetryGenerationError as exc:
+            raise HTTPException(status_code=500, detail=f"retry generation failed: {exc}")
+        public = _public_attempt(attempt)
+        return {
+            **public,
+            "eligible": store.is_eligible(attempt["skill_id"]),
+        }
 
     return app
 

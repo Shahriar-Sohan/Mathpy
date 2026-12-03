@@ -434,3 +434,49 @@ export async function sessionFetch<T>(
     };
   }
 }
+
+// --- Mistake repair (REMEDY-01): bounded mistakes + fresh retries -----------
+
+export interface WorkedExampleView {
+  skill_id: string;
+  source: 'skill' | 'prerequisite';
+  label: string;
+  title: string | null;
+  prompt: string | null;
+  steps: string[];
+  answer: string | null;
+}
+
+export interface MistakeView {
+  attempt_id: string;
+  skill_id: string;
+  skill_title: string;
+  prompt: string;
+  parsed: string | null;
+  assistance: string;
+  hint_level: number;
+  message: string | null;
+  created_at: string | null;
+  submitted_at: string | null;
+  why: string | null;
+  worked_example: WorkedExampleView | null;
+}
+
+export interface MistakesResponse {
+  mistakes: MistakeView[];
+  total: number;
+}
+
+export interface RetryResponse {
+  attempt_id: string;
+  skill_id: string;
+  kind: string;
+  attempt_kind: string;
+  prompt: string;
+  status: string;
+  hint_level: number;
+  assistance: string;
+  created_at: string | null;
+  submitted_at: string | null;
+  eligible: boolean;
+}

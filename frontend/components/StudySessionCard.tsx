@@ -20,6 +20,7 @@ import {
   type SessionExitView,
   type SessionView,
 } from '../lib/api';
+import RemediationPanel from './RemediationPanel';
 
 interface StudySessionCardProps {
   /** The budget selected on the Today view (shared with the plan card). */
@@ -299,12 +300,7 @@ export default function StudySessionCard({
                   </button>
                 </div>
               )}
-              {currentStage === 'corrections' && (
-                <div className="notice">
-                  Corrections are reflection-only today: revisit the slips from practice. The backend does not
-                  produce a per-mistake corrections artifact, so no specific mistakes are claimed here.
-                </div>
-              )}
+              {currentStage === 'corrections' && <RemediationPanel />}
 
               {atExit ? (
                 <ExitForm
