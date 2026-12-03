@@ -23,7 +23,11 @@ Learning. It opens `/exams` (dark-themed, keyboard-first):
    stay visible below.
 4. **Finish** — "Finish exam" opens a confirmation dialog (saved vs blank
    questions, unsaved edits, cancel/Esc locked while a pending save is in
-   flight). "Save & finish" re-saves the reverted drafts first, then finishes.
+   flight). "Save & finish" waits up to five seconds for saves already in
+   flight and for each unsaved answer it sends itself, then finishes. If a
+   save is still unconfirmed after five seconds, the dialog unlocks, keeps
+   the typed text and says the save is still pending; nothing is cancelled
+   or retried blindly, and no finish is sent while a save is unconfirmed.
 5. **Result** — exact server marks: `0/3` style awarded vs available, with
    questions grouped into **correct**, **incorrect**, **unanswered** and
    **unverified**. Unanswered and unverified are shown as separate blocks
@@ -65,14 +69,23 @@ checkpoint/review path. The result page says so explicitly.
 
 ## Present limits
 
-- **A pending network request is not bounded.** There is no client-side
-  timeout on save/finish/active requests. A hung request leaves the sitting
-  open with no time-box; the e2e suite covers recovery after failures, not
-  the hung-request case.
-- **No timed auto-expiry inside the app.** The timer is a trusted-clock
-  display anchor; the deadline is enforced by the server at finish time
-  (a finish at/after the deadline records `timed_out`), not by the client
-  navigating itself away.
+- **Only the manual Finish save wait is bounded.** Confirming "Save &
+  finish" waits at most five seconds for saves already in flight and for
+  each unsaved answer it sends. When the bound elapses the dialog unlocks,
+  the typed text stays put and the dialog says the save is still pending —
+  the request is left tracked, not cancelled or retried blind, and no finish
+  is sent while it is unconfirmed. A standalone **Save answer**, the
+  `POST /finish` request itself (manual, retry or expiry), and active/status
+  reads still have no client-side timeout and can hang indefinitely.
+- **Automatic expiry asks the server; the server owns the deadline.** When
+  the trusted countdown reaches zero the page requests a finish *only if*
+  the server agrees the deadline has passed (`only_if_expired`). A still-open
+  sitting is refused with no grading, and the page re-anchors with the
+  inputs live. An offline or failed request cannot auto-submit or grade
+  anything locally — the page offers Retry finish, and the server remains
+  the only source of a result. Finished scores persist in SQLite, but the
+  active sitting is in-memory and does not survive a server restart (see
+  above).
 - **Single active sitting, single learner.** Only one in-process sitting is
   allowed; a second start is refused/resumed, not queued.
 - **In-memory sitting** (see restart limit above).
@@ -96,3 +109,33 @@ from HEAD `a47f8e8`). Commands and results:
   → **7 passed (45.8s)** — desktop keyboard journey, mobile 390 bounds,
   skewed-clock no-early-finish, delayed-PUT/typing-preservation, double-confirm
   dedup, failure recovery, and pending-save-revert-then-finish.
+
+### Bounded Finish wait (EXAM-NET, separate record)
+
+- **Isolated clone, nine Edge passes.** In
+  `.scratch/exam-ff-rehearsal-20261203T220333Z`, the full mock-exam spec ran
+  in Microsoft Edge:
+  `node node_modules/@playwright/test/cli.js test e2e/mock-exam-hung-save.red.spec.ts --workers=1`
+  → **9 passed (1.1m)**, exit 0. Log:
+  `.scratch/exam-ff-rehearsal-20261203T220333Z/logs/exam-net-07-20261203T223931Z.log`.
+  The nine passes are the seven journey tests plus EXAM-NET-02 and
+  EXAM-NET-05; they ran in the isolated clone only.
+- **Landed bytes match the clone's tested bytes.** The reviewed patch is
+  applied to this working tree with no other change in the two files —
+  **274 insertions, 10 deletions** across `frontend/app/exams/page.tsx` and
+  `frontend/e2e/mock-exam-journey.spec.ts`. The clone's spec was named
+  `e2e/mock-exam-hung-save.red.spec.ts`, but its SHA-256 is identical to the
+  landed journey spec. The landed files' SHA-256 values — page
+  `fcc70e1e9022001f3fab09237f62287fc7e618afc9b7658b9d27cf914c272e02`
+  (54,015 bytes), spec
+  `78b364d4b745a2774f6e7f178c771775c1795d922370f05d32ed3e6a9b720056`
+  (43,314 bytes) — match the log's recorded app-page and spec hashes. Byte
+  identity only: **the nine Edge passes were not re-run on the main
+  checkout.**
+- **Two stalled-save cases re-run on main.** The canonical
+  `e2e/mock-exam-journey.spec.ts`, filtered to `EXAM-NET-02|EXAM-NET-05`,
+  ran on the local `main` working tree →
+  **2 passed (33.7s)**, exit 0. Log:
+  `.scratch/exam-net-11-20261203T230025Z/run.log`. This targeted re-run is
+  separate from the nine-pass isolated-clone result above; only those two
+  cases ran on main, not the entire suite.

@@ -678,3 +678,208 @@ test('EXAM08-R2: pending save reverted to a saved draft never finishes early', a
   expect(side.pageErrors).toEqual([]);
   await captureEvidence(page, '11-pending-save-revert-finish');
 });
+
+// EXAM-NET-02 — red coverage draft. Additive snippet for
+// frontend/e2e/mock-exam-journey.spec.ts (insert after the EXAM08-R2 test).
+// It relies on the file's existing helpers (attachHttpLog, attachSideEffects,
+// startOrResumeSitting, captureEvidence) and its IsolatedStack `stack`.
+//
+// Scenario: one answer PUT is held with a deterministic route gate, so its
+// outcome is unknown — the server may or may not have applied it. Opening and
+// confirming Finish must wait for the pending save, but only for a bounded
+// time. When that bound elapses the confirmation must release its lock and
+// report that the save is still pending; the typed answer survives, and no
+// POST /finish is ever sent while the PUT is unacknowledged.
+//
+// Harness assumption: the app's own pending-save bound is shorter than
+// PENDING_SAVE_RELEASE_MS (20s; this test pins "bounded", not the constant).
+// The held route is released only in cleanup — no fixed route delay and no
+// fake browser timers. Run this last: the sitting is deliberately left open.
+
+test('EXAM-NET-02: a stalled answer save releases the finish confirmation and reports it still pending', async ({ page }) => {
+  test.setTimeout(120_000);
+  const httpLog: HttpRecord[] = [];
+  const side = { consoleErrors: [] as ConsoleError[], pageErrors: [] as string[], external: [] as string[] };
+  attachHttpLog(page, httpLog);
+  attachSideEffects(page, side);
+
+  // Request-level evidence: a POST /finish that never gets a response would
+  // not show up in the response-based httpLog.
+  const finishRequests: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/finish')) finishRequests.push(req.url());
+  });
+
+  // Deterministic held PUT: count-on answer writes wait on this gate and are
+  // only released in the cleanup block below.
+  let releaseHeldSave: () => void = () => {};
+  const heldSaveGate = new Promise<void>((resolve) => { releaseHeldSave = resolve; });
+  let heldSaves = 0;
+  await page.route(/\/answers\/count-on/, async (route) => {
+    heldSaves += 1;
+    await heldSaveGate;
+    try { await route.continue(); } catch { /* page closed during cleanup */ }
+  });
+
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await startOrResumeSitting(page);
+
+    const q1 = page.locator('li').filter({ has: page.getByLabel('Answer to question 1') });
+    const q1Input = page.getByLabel('Answer to question 1');
+
+    // The one PUT this scenario holds: type, save, observe "Saving…".
+    await q1Input.fill('17');
+    await q1.getByRole('button', { name: 'Save answer' }).click();
+    await expect(q1.getByRole('status')).toContainText('Saving', { timeout: 10_000 });
+    await expect.poll(() => heldSaves, { timeout: 5_000 }).toBe(1);
+
+    // Open and confirm Finish while the PUT is still unacknowledged.
+    await page.getByRole('button', { name: /Finish exam/i }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Unsaved edits');
+    await dialog.getByRole('button', { name: /Save & finish/i }).click();
+
+    // While the save is held the sequence is locked and no finish may fire.
+    await expect(dialog.getByRole('button', { name: /Saving and finishing/i })).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(finishRequests).toEqual([]);
+    await expect(dialog.getByRole('button', { name: /Cancel/i })).toBeDisabled();
+    await expect(q1Input).toBeDisabled();
+
+    // Bounded wait: the confirmation must not stay locked forever. It has to
+    // unlock and report the still-pending save (the PUT's outcome is unknown).
+    const PENDING_SAVE_RELEASE_MS = 20_000;
+    const saveFinish = dialog.getByRole('button', { name: /Save & finish/i });
+    await expect(saveFinish).toBeEnabled({ timeout: PENDING_SAVE_RELEASE_MS });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('alert')).toContainText(/still (saving|pending|in flight)|save.*(pending|unconfirmed)|not (yet )?(saved|confirmed)|unconfirmed/i);
+    await expect(dialog.getByRole('button', { name: /Cancel/i })).toBeEnabled();
+
+    // The typed answer survives the stalled save, and the item still reports
+    // it as in flight — never silently lost, never marked saved.
+    await expect(q1Input).toBeEnabled();
+    await expect(q1Input).toHaveValue('17');
+    await expect(q1.getByRole('status')).toContainText('Saving');
+
+    // No finish was sent while the PUT outcome is unknown, and no result page
+    // exists.
+    expect(finishRequests).toEqual([]);
+    expect(httpLog.filter((r) => r.method === 'POST' && r.url.includes('/finish'))).toEqual([]);
+    await expect(page.getByRole('heading', { name: /Timed practice — result/i, level: 1 })).toHaveCount(0);
+
+    expect(side.external).toEqual([]);
+    expect(side.pageErrors).toEqual([]);
+    await captureEvidence(page, '12-hung-save-release');
+  } finally {
+    // Release the held PUT and remove the interception after the assertions.
+    releaseHeldSave();
+    await page.unroute(/\/answers\/count-on/).catch(() => { /* best effort */ });
+  }
+});
+
+// EXAM-NET-05 — red coverage draft for the remaining stalled-save case:
+// the answer PUT is started by the Finish confirmation itself.
+//
+// Scenario: type an answer but never press Save answer, so nothing is in
+// flight when the confirmation opens. Confirming Finish must save the dirty
+// answer first; that PUT is held here with a deterministic route gate, so its
+// outcome is unknown. The confirmation must unlock within a bounded time,
+// report that the save is still pending, keep the typed text exactly as typed,
+// and never send a POST /finish while the PUT is unacknowledged.
+//
+// Expected RED today: confirmFinish()'s dirty-answer loop awaits saveItem()
+// with no bound, so a PUT that only starts on confirmation keeps the dialog
+// and the sitting locked forever. The release assertion below fails after
+// PENDING_SAVE_RELEASE_MS; the held route is always released in finally.
+// Harness assumption (same as EXAM-NET-02): the app's pending-save bound is
+// shorter than PENDING_SAVE_RELEASE_MS. No fixed route delay, no fake timers.
+// Run this last: the sitting is deliberately left open.
+
+test('EXAM-NET-05: a finish-confirmation-started save that stalls releases the confirmation and keeps the typed answer', async ({ page }) => {
+  test.setTimeout(120_000);
+  const httpLog: HttpRecord[] = [];
+  const side = { consoleErrors: [] as ConsoleError[], pageErrors: [] as string[], external: [] as string[] };
+  attachHttpLog(page, httpLog);
+  attachSideEffects(page, side);
+
+  // Request-level evidence: a POST /finish that never gets a response would
+  // not show up in the response-based httpLog.
+  const finishRequests: string[] = [];
+  page.on('request', (req) => {
+    if (req.method() === 'POST' && req.url().includes('/finish')) finishRequests.push(req.url());
+  });
+
+  // Deterministic held PUT: count-on answer writes wait on this gate and are
+  // only released in the cleanup block below.
+  let releaseHeldSave: () => void = () => {};
+  const heldSaveGate = new Promise<void>((resolve) => { releaseHeldSave = resolve; });
+  let heldSaves = 0;
+  await page.route(/\/answers\/count-on/, async (route) => {
+    heldSaves += 1;
+    await heldSaveGate;
+    try { await route.continue(); } catch { /* page closed during cleanup */ }
+  });
+
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await startOrResumeSitting(page);
+
+    const q1 = page.locator('li').filter({ has: page.getByLabel('Answer to question 1') });
+    const q1Input = page.getByLabel('Answer to question 1');
+
+    // Type the answer but never press Save answer: nothing is in flight when
+    // the finish confirmation opens.
+    await q1Input.fill('19');
+    await expect(q1.getByRole('status')).toContainText('Unsaved');
+    await expect.poll(() => heldSaves, { timeout: 5_000 }).toBe(0);
+
+    // Open and confirm Finish. The confirmation itself now starts the PUT for
+    // the dirty answer — no per-item Save was ever pressed.
+    await page.getByRole('button', { name: /Finish exam/i }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Unsaved edits');
+    await dialog.getByRole('button', { name: /Save & finish/i }).click();
+
+    await expect.poll(() => heldSaves, { timeout: 5_000 }).toBe(1);
+    await expect(dialog.getByRole('button', { name: /Saving and finishing/i })).toBeVisible();
+
+    // While the save is held the sequence is locked and no finish may fire.
+    await page.waitForTimeout(800);
+    expect(finishRequests).toEqual([]);
+    await expect(dialog.getByRole('button', { name: /Cancel/i })).toBeDisabled();
+    await expect(q1Input).toBeDisabled();
+    await expect(q1.getByRole('status')).toContainText('Saving');
+
+    // Bounded wait: the confirmation must not stay locked forever. It has to
+    // unlock and report the still-pending save (the PUT's outcome is unknown).
+    const PENDING_SAVE_RELEASE_MS = 20_000;
+    const saveFinish = dialog.getByRole('button', { name: /Save & finish/i });
+    await expect(saveFinish).toBeEnabled({ timeout: PENDING_SAVE_RELEASE_MS });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('alert')).toContainText(/still (saving|pending|in flight)|save.*(pending|unconfirmed)|not (yet )?(saved|confirmed)|unconfirmed/i);
+    await expect(dialog.getByRole('button', { name: /Cancel/i })).toBeEnabled();
+
+    // The typed answer survives the stalled save, untouched, and the item
+    // still reports it as in flight — never silently lost, never marked saved.
+    await expect(q1Input).toBeEnabled();
+    await expect(q1Input).toHaveValue('19');
+    await expect(q1.getByRole('status')).toContainText('Saving');
+
+    // No finish was sent while the PUT outcome is unknown, and no result page
+    // exists.
+    expect(finishRequests).toEqual([]);
+    expect(httpLog.filter((r) => r.method === 'POST' && r.url.includes('/finish'))).toEqual([]);
+    await expect(page.getByRole('heading', { name: /Timed practice — result/i, level: 1 })).toHaveCount(0);
+
+    expect(side.external).toEqual([]);
+    expect(side.pageErrors).toEqual([]);
+    await captureEvidence(page, '13-confirm-started-hung-save');
+  } finally {
+    // Release the held PUT and remove the interception after the assertions.
+    releaseHeldSave();
+    await page.unroute(/\/answers\/count-on/).catch(() => { /* best effort */ });
+  }
+});

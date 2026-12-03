@@ -165,6 +165,38 @@ type Phase = 'loading' | 'landing' | 'active' | 'result';
 type ItemStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 const HISTORY_PAGE_SIZE = 5;
+// A manual finish waits only this long for answer PUTs that were already in
+// flight when the learner confirmed, or that the confirmation itself starts
+// for dirty answers. A stalled PUT has an unknown outcome, so the sitting
+// must stay open — never graded early, never cancelled, never retried blind.
+const PENDING_SAVE_CONFIRM_TIMEOUT_MS = 5_000;
+// Confirmation-only notice for a save whose outcome is still unknown. It is
+// rendered inside the dialog and never next to the inline Retry-finish
+// button, so a plain doFinish can never bypass the pending-save wait.
+const PENDING_SAVE_NOTICE = 'A save is still pending. Wait for it to finish, then try again.';
+
+type SaveWaitResult = { timedOut: boolean; ok: boolean };
+
+// Bounded wait shared by both finish-confirmation save waits (PUTs already in
+// flight, and PUTs the confirmation starts for dirty answers). `timedOut`
+// means the bound elapsed first: the PUT's outcome is unknown, so the caller
+// must leave it tracked, keep the typed text and stay in the dialog. `ok` is
+// true only when every PUT settled inside the bound and reported success.
+async function waitForSavesBounded(pending: Promise<boolean>[]): Promise<SaveWaitResult> {
+  if (pending.length === 0) return { timedOut: false, ok: true };
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.all(pending.map((p) => p.catch(() => false)))
+        .then((results) => ({ timedOut: false, ok: results.every((r) => r) })),
+      new Promise<SaveWaitResult>((resolve) => {
+        timeoutId = setTimeout(() => resolve({ timedOut: true, ok: false }), PENDING_SAVE_CONFIRM_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
+}
 
 function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
@@ -234,6 +266,10 @@ export default function ExamsPage() {
   // grading request itself).
   const [confirmBusy, setConfirmBusy] = useState(false);
   const [finishError, setFinishError] = useState<string | null>(null);
+  // Confirmation-only error. It is rendered inside the dialog and never next
+  // to the inline Retry-finish button, so a plain doFinish can never bypass
+  // the pending-save wait.
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [finishingReason, setFinishingReason] = useState<'submitted' | 'timed_out' | null>(null);
   // Ticking local observation clock — used ONLY to re-render the timer and
   // never for deadline/expiry decisions. All decisions anchor to the trusted
@@ -589,15 +625,20 @@ export default function ExamsPage() {
     // cancel and Esc are disabled by the confirmBusy state.
     confirmInFlightRef.current = true;
     setConfirmBusy(true);
+    setConfirmError(null);
     try {
       // Serialise the full finish. Nothing may be graded while a PUT is
-      // in flight — await every pending save first, then recompute from the
-      // latest acknowledged drafts and the final typed values (a pending
+      // in flight — wait for every pending save first, then recompute from
+      // the latest acknowledged drafts and the final typed values (a pending
       // save may have acked a value the user typed over, so the stale
       // snapshot taken when the dialog opened is useless).
-      const pending = [...pendingSavesRef.current.values()];
-      if (pending.length > 0) {
-        await Promise.all(pending.map((p) => p.catch(() => false)));
+      const preflight = await waitForSavesBounded([...pendingSavesRef.current.values()]);
+      if (preflight.timedOut) {
+        // Leave the stalled PUT tracked (never cancel or retry an uncertain
+        // request), keep the dialog and typed text, and release the lock
+        // without sending the finish.
+        setConfirmError(PENDING_SAVE_NOTICE);
+        return;
       }
       const sessionNow = sessionRef.current;
       if (!sessionNow) return;
@@ -605,11 +646,19 @@ export default function ExamsPage() {
         (it) => (textsRef.current[it.item_id] ?? '') !== (sessionNow.drafts[it.item_id] ?? ''),
       );
       for (const it of dirty) {
-        const ok = await saveItem(it.item_id);
-        if (!ok) {
-          // Failure preserves the typed text; the user can fix and retry.
-          setConfirmOpen(true);
-          setFinishError('Could not save every answer before finishing. Fix the highlighted questions, then retry.');
+        const save = await waitForSavesBounded([saveItem(it.item_id)]);
+        if (save.timedOut) {
+          // The confirmation-started PUT is still in flight with an unknown
+          // outcome: leave it tracked and the typed text untouched, and
+          // report the pending save inside the dialog only.
+          setConfirmError(PENDING_SAVE_NOTICE);
+          return;
+        }
+        if (!save.ok) {
+          // A definite save failure keeps the typed text and the dialog
+          // open; feedback is confirmation-only so the inline Retry-finish
+          // path can never POST a finish over unsaved answers.
+          setConfirmError('Could not save every answer before finishing. Fix the highlighted questions, then retry.');
           return;
         }
       }
@@ -630,6 +679,12 @@ export default function ExamsPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [confirmOpen, finishBusy, confirmBusy]);
+
+  // The pending-save notice belongs to an open confirmation only. Clear it
+  // whenever the dialog closes so a stale warning never greets the next one.
+  useEffect(() => {
+    if (!confirmOpen) setConfirmError(null);
+  }, [confirmOpen]);
 
   // --- landing actions --------------------------------------------------------
 
@@ -742,6 +797,7 @@ export default function ExamsPage() {
             dirtyCount={dirtyCount}
             busy={finishBusy || confirmBusy}
             finishError={finishError}
+            confirmError={confirmError}
             confirmOpen={confirmOpen}
             setConfirmOpen={setConfirmOpen}
             confirmFinish={confirmFinish}
@@ -939,6 +995,7 @@ function ActiveSitting({
   dirtyCount,
   busy,
   finishError,
+  confirmError,
   confirmOpen,
   setConfirmOpen,
   confirmFinish,
@@ -958,6 +1015,7 @@ function ActiveSitting({
   dirtyCount: number;
   busy: boolean;
   finishError: string | null;
+  confirmError: string | null;
   confirmOpen: boolean;
   setConfirmOpen: (v: boolean) => void;
   confirmFinish: () => void;
@@ -1116,6 +1174,7 @@ function ActiveSitting({
               <p className={styles.confirmNote}>The exam is graded by the server from the saved answers only. Anything left blank is scored as unanswered.</p>
             )}
           </div>
+          {confirmError && <div className="error-note" role="alert">{confirmError}</div>}
           {finishError && <div className="error-note" role="alert">{finishError}</div>}
           <div className={styles.actions}>
             <button type="button" ref={cancelBtnRef} className={`btn btn-ghost ${styles.btnLarge}`} disabled={busy} onClick={() => setConfirmOpen(false)}>
