@@ -43,7 +43,7 @@ test suite. This checkpoint freezes that state for interruption recovery.
 
 ## Working agreements
 
-- Local only. No remotes, no pushes.
+- The repository is tracked on its public origin (https://github.com/Shahriar-Sohan/Mathpy.git). Each verified feature is committed and pushed after it passes its acceptance checks; unverified or in-progress work stays local and unstaged.
 - Only text sources and lockfile are tracked; never databases, scratch,
   logs, PIDs, environment files, credentials or personal paths.
 - `.scratch/checkpoint/` carries the evidence for each local checkpoint.

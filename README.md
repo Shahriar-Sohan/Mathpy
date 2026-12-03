@@ -1,4 +1,4 @@
-# MathMentor
+# Mathpy
 
 Beginner-first CBSE 041 math learning shell: a versioned curriculum graph,
 persisted practice attempts, and a Next.js frontend served through a loopback
