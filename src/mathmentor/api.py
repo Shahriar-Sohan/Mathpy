@@ -13,9 +13,15 @@ from __future__ import annotations
 import sqlite3
 from typing import Any, Dict, List, Optional
 
+from html import escape as _html_escape
+
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
+
+from pathlib import Path
+
+from .python_lab import LABS, get_lab, trace_program
 
 from .diagnostic import (
     DIAGNOSTIC_KINDS,
@@ -225,6 +231,12 @@ class SessionExitSubmitRequest(BaseModel):
     session_id: str = Field(min_length=1)
     revision: int = Field(...)
     answer: str = Field(min_length=1)
+
+
+class LabRunRequest(BaseModel):
+    """Body for the beginner Python lab run endpoint."""
+
+    source: str
 
 
 def _public_attempt(attempt: Dict[str, Any]) -> Dict[str, Any]:
@@ -1006,6 +1018,85 @@ def create_app(db_path=None, graph=None, clock=None, *, mock_definitions=None) -
         return {
             **public,
             "eligible": store.is_eligible(attempt["skill_id"]),
+        }
+
+    # --- beginner Python labs (PYLAB-01) ──────────────────────────────────
+    #
+    # Server-side gate: both the direct page link and the run endpoint are
+    # prerequisite-gated by the same rule the lessons use. The interpreter
+    # never touches the store, so the labs never grow mastery — there is no
+    # write path in these routes at all.
+
+    ASSETS_DIR = Path(__file__).with_name("lab_assets")
+    ALLOWED_ASSETS = {"lab.css", "lab.js", "rover.js", "cargo.js"}
+
+    def _lab_skill_or_404(skill_id):
+        skill = store.skill(skill_id)
+        if skill is None:
+            raise HTTPException(status_code=404, detail=f"unknown skill {skill_id!r}")
+        lock_reason = store.lock_reason(skill_id)
+        if lock_reason == "pending":
+            raise HTTPException(status_code=403, detail=f"skill {skill_id!r} is pending and not playable yet")
+        if lock_reason == "locked":
+            unmet = store.unmet_prerequisites(skill_id)
+            raise HTTPException(
+                status_code=403,
+                detail=f"skill {skill_id!r} is locked until prerequisite(s) mastered: {', '.join(unmet)}",
+            )
+        if lock_reason == "unknown":
+            raise HTTPException(status_code=404, detail=f"unknown skill {skill_id!r}")
+        return skill
+
+    def _lab_or_404(skill_id):
+        lab = get_lab(skill_id)
+        if lab is None:
+            raise HTTPException(status_code=404, detail=f"no lab is registered for skill {skill_id!r}")
+        return lab
+
+    def _lab_asset_or_404(filename: str):
+        if filename not in ALLOWED_ASSETS:
+            raise HTTPException(status_code=404, detail="unknown asset")
+        path = ASSETS_DIR / filename
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail="unknown asset")
+        return path
+
+    def _serve_lab_page(lab):
+        template = (ASSETS_DIR / f"{lab.slug}.html").read_text(encoding="utf-8")
+        body = (
+            template
+            .replace("{{SKILL_ID}}", _html_escape(lab.skill_id))
+            .replace("{{SLUG}}", _html_escape(lab.slug))
+            .replace("{{STARTER}}", _html_escape(lab.starter))
+        )
+        return HTMLResponse(content=body, media_type="text/html")
+
+    @app.get("/api/labs/python/{skill_id}", response_class=HTMLResponse)
+    def get_python_lab(skill_id: str):
+        _lab_skill_or_404(skill_id)
+        lab = _lab_or_404(skill_id)
+        return _serve_lab_page(lab)
+
+    @app.get("/api/labs/python/{skill_id}/assets/{filename}")
+    def get_python_lab_asset(skill_id: str, filename: str):
+        _lab_skill_or_404(skill_id)
+        _lab_or_404(skill_id)
+        path = _lab_asset_or_404(filename)
+        media_type = "text/css" if filename.endswith(".css") else "text/javascript"
+        return PlainTextResponse(content=path.read_text(encoding="utf-8"), media_type=media_type)
+
+    @app.post("/api/labs/python/{skill_id}/run")
+    def run_python_lab(skill_id: str, body: LabRunRequest):
+        _lab_skill_or_404(skill_id)
+        lab = _lab_or_404(skill_id)
+        result = trace_program(body.source)
+        return {
+            "slug": lab.slug,
+            "ok": result["ok"],
+            "error": result["error"],
+            "steps": result["steps"],
+            "final": result["final"],
+            "limits": result["limits"],
         }
 
     return app

@@ -1,0 +1,271 @@
+:root {
+  --ink: #1a2433;
+  --muted: #5b6b7f;
+  --paper: #f7f9fc;
+  --card: #ffffff;
+  --line: #d9e0ea;
+  --accent: #1b7f9b;
+  --accent-ink: #0d5c73;
+  --ok: #1a7f3c;
+  --bad: #c0392b;
+  --amber: #b45309;
+  --radius: 12px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+
+body {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 18px 16px 48px;
+}
+
+header.lab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--line);
+  margin-bottom: 18px;
+}
+
+header.lab h1 {
+  font-size: 1.5rem;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+header.lab .sub {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0;
+  flex: 1 1 100%;
+}
+
+.badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.badge.warn { background: var(--amber); }
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 900px) {
+  .grid { grid-template-columns: 1.1fr 1fr; align-items: start; }
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(20, 30, 50, 0.04);
+}
+
+.card h2 {
+  font-size: 1.05rem;
+  margin: 0 0 8px;
+  color: var(--accent-ink);
+}
+
+.card .hint {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+label.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+textarea.code {
+  width: 100%;
+  min-height: 180px;
+  resize: vertical;
+  font-family: "Cascadia Code", "SF Mono", Consolas, "Roboto Mono", monospace;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbfcfd;
+  color: var(--ink);
+}
+
+textarea.code:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+button {
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+button.primary { background: var(--accent); color: #fff; }
+button.primary:hover { background: var(--accent-ink); }
+button.ghost { background: #fff; border-color: var(--line); color: var(--ink); }
+button.ghost:hover { background: #eef2f7; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Busy state: pending runs keep Run/Step focusable and keyboard-reachable — the
+   visual communicates the pending state without dropping keyboard focus. */
+button[aria-busy="true"], button[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none !important; }
+  * { scroll-behavior: auto !important; }
+}
+
+.prediction {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: #fcfcfd;
+}
+
+.prediction label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.prediction input {
+  width: 110px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.prediction .note { font-size: 0.78rem; color: var(--muted); flex-basis: 100%; }
+
+.result { margin-top: 10px; font-size: 0.95rem; }
+.result .banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.result .banner.ok { background: #e6f6ec; color: var(--ok); border: 1px solid #bfe6cd; }
+.result .banner.bad { background: #fdeceb; color: var(--bad); border: 1px solid #f4c6bf; }
+.result .banner.warn { background: #fdf3e3; color: var(--amber); border: 1px solid #f0d6a8; }
+
+.visual-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  margin: 10px 0;
+  padding: 10px;
+}
+
+.visual-wrap svg { display: block; width: 100%; height: auto; min-height: 90px; }
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 6px 0;
+}
+
+.meta strong { color: var(--ink); }
+
+.trace {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.84rem;
+}
+
+.trace table { width: 100%; border-collapse: collapse; }
+.trace th, .trace td {
+  text-align: left;
+  padding: 5px 8px;
+  border-bottom: 1px solid #eef1f6;
+  white-space: nowrap;
+}
+.trace th { background: #f3f6fa; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.trace tr:last-child td { border-bottom: none; }
+.trace tr.is-hidden { display: none; }
+
+.output-box {
+  background: #10222b;
+  color: #b8ecfb;
+  font-family: "Cascadia Code", Consolas, monospace;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  min-height: 2.4em;
+}
+
+.empty-state { color: var(--muted); font-size: 0.9rem; font-style: italic; }
+
+footer.lab-note {
+  margin-top: 22px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.kbd {
+  font-family: monospace;
+  background: #eef1f6;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-size: 0.78em;
+}

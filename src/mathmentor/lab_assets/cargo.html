@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cargo rows — Python lab</title>
+<link rel="stylesheet" href="/api/labs/python/{{SKILL_ID}}/assets/lab.css">
+</head>
+<body>
+<main class="lab" id="lab" data-skill="{{SKILL_ID}}" data-slug="{{SLUG}}">
+  <header class="lab">
+    <span class="badge">Python lab · a small teaching subset</span>
+    <h1>Cargo rows</h1>
+    <p class="sub">
+      One idea: equal groups — a fixed number of items repeated a fixed number of times.
+      Your program builds the rows one loop iteration at a time; the rows never advance
+      unless the program runs. Edit the program, predict the terminal total, then Run.
+      Prediction and page state are never stored and never grant mastery.
+    </p>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Your program</h2>
+      <p class="hint">
+        A small teaching subset of Python — not a general interpreter. You can write assignments, one bounded
+        loop, whole numbers, + − ×, <code>print()</code>, <code>range()</code>, and the lab's own <code>move(steps)</code>.
+        There is no file access, no import, no division, and no other built-ins. <code>move()</code> is a
+        lab command, not a Python built-in — it is the only way to add a row of items.
+        "Step" reveals the trace one event at a time.
+      </p>
+      <label class="sr-only" for="code">Editable Python program</label>
+      <textarea id="code" class="code" spellcheck="false">{{STARTER}}</textarea>
+      <div class="btnrow">
+        <button id="runBtn" class="primary" type="button">▶ Run</button>
+        <button id="stepBtn" class="ghost" type="button">Step</button>
+        <button id="resetBtn" class="ghost" type="button">Reset</button>
+      </div>
+
+      <div class="prediction">
+        <div>
+          <label for="predictInput">Your prediction — how many things in the rows?</label>
+          <input id="predictInput" type="number" step="1" inputmode="numeric">
+        </div>
+        <button id="checkBtn" class="ghost" type="button">Check</button>
+        <p class="note">Prediction is your own sketch. It is stored on this page only — never sent to the server, never a grade.</p>
+        <p id="predictionNote" class="note" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="banner" class="banner" role="alert" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>What the program does</h2>
+      <div class="visual-wrap" id="visual" role="region" aria-label="Visual rows — equal groups"></div>
+      <div class="meta" id="meta" aria-live="polite"></div>
+      <p class="hint" id="stepCounter" role="status"></p>
+      <div class="trace" id="trace" aria-live="polite"></div>
+      <h3 style="margin: 14px 0 6px; font-size: 0.95rem; color: var(--accent-ink)">Output</h3>
+      <div class="output-box" id="outputBox" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer class="lab-note">
+    <p><strong>Repeated addition = multiplication:</strong>
+    3 rows of 4 dots is 4 + 4 + 4, which is 3 × 4 = 12. Addition is the base; multiplication is the shortcut.</p>
+    <p><strong>Zero groups:</strong> <code>range(0)</code> runs no rows — the program simply does nothing and prints 0.</p>
+    <p><strong>Try it:</strong> change <code>parts = 4</code> to <code>parts = 5</code> and re-run — the rows grow.</p>
+    <p><strong>A teaching subset, honestly:</strong> this page runs a small bounded subset of Python — not a general interpreter.
+        It cannot import, open files, or divide. <code>move()</code> is a lab command (it adds a row of items), not a Python built-in.</p>
+  </footer>
+</main>
+<script src="/api/labs/python/{{SKILL_ID}}/assets/lab.js"></script>
+<script src="/api/labs/python/{{SKILL_ID}}/assets/cargo.js"></script>
+</body>
+</html>

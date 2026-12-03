@@ -51,6 +51,14 @@ function answerPlaceholder(family: string | null | undefined): string {
   return family === 'symbolic_equivalence' ? 'Type your expression…' : 'Type your answer…';
 }
 
+// Skills with an editable Python lab (PYLAB-01). The lab page is served by the
+// FastAPI backend at /api/labs/python/{skill_id}; it shows a bounded teaching
+// subset, never standard Python, and is never a mastery channel.
+const PYTHON_LABS: Record<string, string> = {
+  'sn.counting': 'Rover trail',
+  'sn.equal_groups': 'Cargo rows',
+};
+
 function lockReasonText(reason: string | null): string {
   if (reason === 'pending') return 'Not playable yet — content pending';
   if (reason === 'locked') return 'Locked — prerequisites not yet mastered';
@@ -544,6 +552,15 @@ export default function Page() {
           ) : (
             <span className="muted" style={{ fontSize: 13 }}>{pending ? 'Coming soon' : 'Complete prerequisites first'}</span>
           )}
+          {!locked && !pending && PYTHON_LABS[skill.id] ? (
+            <a
+              className="btn btn-ghost btn-sm"
+              href={`/api/labs/python/${skill.id}`}
+              title={`Open the Python lab for ${skill.title} (not standard Python — a bounded teaching subset)`}
+            >
+              Python lab →
+            </a>
+          ) : null}
         </div>
       </div>
     );
@@ -583,6 +600,15 @@ export default function Page() {
         {actionError && <div className="error-note" role="alert">{actionError}</div>}
 
         <div className="skill-actions" style={{ marginTop: 18 }}>
+          {PYTHON_LABS[sk.id] ? (
+            <a
+              className="btn btn-ghost btn-sm"
+              href={`/api/labs/python/${sk.id}`}
+              title={`Open the Python lab for ${sk.title} (not standard Python — a bounded teaching subset)`}
+            >
+              Python lab →
+            </a>
+          ) : null}
           <button className="btn btn-primary" disabled={working} onClick={() => void beginPractice(sk.id)}>
             Begin practice →
           </button>

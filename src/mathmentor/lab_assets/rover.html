@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rover trail — Python lab</title>
+<link rel="stylesheet" href="/api/labs/python/{{SKILL_ID}}/assets/lab.css">
+</head>
+<body>
+<main class="lab" id="lab" data-skill="{{SKILL_ID}}" data-slug="{{SLUG}}">
+  <header class="lab">
+    <span class="badge">Python lab · a small teaching subset</span>
+    <h1>Rover trail</h1>
+    <p class="sub">
+      One idea: a small program that moves the rover, one step at a time — and the steps
+      add up to a <strong>net displacement</strong> (the rover's final position), not to a total distance travelled.
+      A positive <code>move()</code> steps the rover <strong>right</strong>, a negative one <strong>left</strong>.
+      Edit the program, predict where the rover lands, then press Run.
+      Every visual and trace here comes from <strong>your</strong> code, not from a canned result.
+      No mastery is granted by this page.
+    </p>
+  </header>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Your program</h2>
+      <p class="hint">
+        A small teaching subset of Python — not a general interpreter. You can write assignments, one bounded
+        loop, whole numbers, + − ×, <code>print()</code>, <code>range()</code>, and the lab's own <code>move(steps)</code>.
+        <code>move(steps)</code> is the lab's own command, not a Python built-in — it is the only way to move the rover:
+        a positive <code>steps</code> moves it right, a negative one moves it left.
+        There is no file access, no import, no division, and no other built-ins.
+        "Step" reveals the trace one event at a time.
+      </p>
+      <label class="sr-only" for="code">Editable Python program</label>
+      <textarea id="code" class="code" spellcheck="false" data-starter="{{SKILL_ID}}">{{STARTER}}</textarea>
+      <div class="btnrow">
+        <button id="runBtn" class="primary" type="button">▶ Run</button>
+        <button id="stepBtn" class="ghost" type="button">Step</button>
+        <button id="resetBtn" class="ghost" type="button">Reset</button>
+      </div>
+
+      <div class="prediction">
+        <div>
+          <label for="predictInput">Your prediction — where does the rover end up?</label>
+          <input id="predictInput" type="number" step="1" inputmode="numeric">
+        </div>
+        <button id="checkBtn" class="ghost" type="button">Check</button>
+        <p class="note">Prediction is your own sketch. It is stored on this page only — never sent to the server, never a grade.</p>
+        <p id="predictionNote" class="note" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="banner" class="banner" role="alert" hidden></div>
+    </div>
+
+    <div class="card">
+      <h2>What the program does</h2>
+      <div class="visual-wrap" id="visual" role="region" aria-label="Visual trail — rover position"></div>
+      <div class="meta" id="meta" aria-live="polite"></div>
+      <p class="hint" id="stepCounter" role="status"></p>
+      <div class="trace" id="trace" aria-live="polite"></div>
+      <h3 style="margin: 14px 0 6px; font-size: 0.95rem; color: var(--accent-ink)">Output</h3>
+      <div class="output-box" id="outputBox" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer class="lab-note">
+    <p><strong>Reading the loops:</strong> <code>range(5)</code> iterates <code>i</code> over the values
+    <strong>0..4 — not 1 to 5</strong>. That is why the rover moves five times but the last
+    <code>i</code> is 4. <code>range(1, 6)</code> would iterate 1..5 instead.</p>
+    <p><strong>Signed moves — right and left:</strong> a positive <code>move()</code> moves the rover
+    <strong>right</strong> and a negative one moves it <strong>left</strong>. The moves add up to a
+    <strong>net displacement</strong> — the rover's final position — <strong>not</strong> to the total distance travelled.
+    For example, <code>move(3)</code> then <code>move(-1)</code> puts the rover at <strong>+2</strong>,
+    after the rover travelled 4 units.</p>
+    <p><strong>Zero iterations:</strong> <code>range(0)</code> runs the loop <strong>never</strong> — the loop
+    body (the lines indented under the <code>for</code>) is skipped and the loop variable is <strong>never assigned</strong>.
+    Statements <em>after</em> the loop still run once, even when the loop runs zero times. If you change
+    <code>range(5)</code> to <code>range(0)</code> in the starter above and leave <code>print(i)</code> after
+    the loop, the program stops with “undefined variable ‘i’”. To make a zero-iteration program runnable,
+    remove <code>print(i)</code> (anything that reads <code>i</code>) — for example:</p>
+    <pre style="margin: 6px 0 10px; padding: 10px 12px; background: #f6f8fa; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.82rem; line-height: 1.55; white-space: pre; font-family: 'Cascadia Code', 'SF Mono', Consolas, 'Roboto Mono', monospace;"><code>step = 2
+
+for i in range(0):
+    move(step)
+
+print(step)</code></pre>
+    <p>That example prints <strong>2</strong> and ends the rover at <strong>position 0</strong>: the loop body
+    ran zero times, so <code>i</code> was never assigned and no move happened — and
+    <code>print(step)</code>, a statement <em>after</em> the loop, still ran once.</p>
+    <p><strong>Try it:</strong> change <code>step = 1</code> to <code>step = 2</code> and re-run — where does the rover land?</p>
+    <p><strong>A teaching subset, honestly:</strong> this page runs a small bounded subset of Python — not a general interpreter.
+        It cannot import, open files, or divide. <code>move()</code> is a lab command (it steps the rover along the number line — positive steps right, negative steps left), not a Python built-in.</p>
+  </footer>
+</main>
+<script src="/api/labs/python/{{SKILL_ID}}/assets/lab.js"></script>
+<script src="/api/labs/python/{{SKILL_ID}}/assets/rover.js"></script>
+</body>
+</html>
