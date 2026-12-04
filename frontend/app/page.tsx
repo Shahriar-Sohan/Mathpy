@@ -512,13 +512,22 @@ export default function Page() {
             )}
           </div>
 
-          <a
-            className="btn btn-ghost btn-sm"
-            href="/scholarships"
-            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 12 }}
-          >
-            Scholarship deadlines
-          </a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+            <a
+              className="btn btn-ghost btn-sm"
+              href="/scholarships"
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+            >
+              Scholarship deadlines
+            </a>
+            <a
+              className="btn btn-ghost btn-sm"
+              href="/notebook"
+              style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+            >
+              Notebook
+            </a>
+          </div>
 
           <div className="section-title">All skills</div>
           <div className="grid skills">

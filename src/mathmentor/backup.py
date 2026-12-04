@@ -49,7 +49,7 @@ SQLITE_MAGIC = b"SQLite format 3\x00"
 
 #: The newest schema version this build understands. Databases migrated by a
 #: *newer* MathMentor are refused, never blindly copied.
-CURRENT_SCHEMA_VERSION = 7
+CURRENT_SCHEMA_VERSION = 8
 
 #: Tables required at each schema version. A database at version N must carry
 #: every table added by the migrations up to and including N. A table added by
@@ -71,6 +71,10 @@ REQUIRED_TABLES_BY_VERSION = {
     7: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
         "review_schedules", "diagnostic_runs", "diagnostic_questions",
         "study_sessions", "session_exit_questions"),
+    # v8 adds the learner_notes table; v7 sources above are still supported.
+    8: ("schema_migrations", "attempts", "checkpoints", "checkpoint_questions",
+        "review_schedules", "diagnostic_runs", "diagnostic_questions",
+        "study_sessions", "session_exit_questions", "learner_notes"),
 }
 
 #: Backwards-compatible alias: the required tables for the newest version.

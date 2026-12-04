@@ -28,6 +28,10 @@ Safety contract:
 Limits: local trusted export only. Not encrypted, not integrity-signed, not a
 backup. ``generated_at_utc`` is the wall-clock time the export was built — it
 makes two exports of the same database byte-different, which is by design.
+
+Schema range: v5 through v8. The v8 ``learner_notes`` table is deliberately
+NOT exported yet — no notes section, no note title/body/id/revision anywhere
+in the document — so existing sections and the document format are unchanged.
 """
 from __future__ import annotations
 
@@ -612,11 +616,16 @@ def build_export(source):
     # (review_schedules) and v5 (diagnostic tables) feature tables unconditionally,
     # so lower schema versions are refused here — before any query or publish —
     # rather than failing inside a section. Each v5 table is therefore required;
-    # future versions (v8+) are still refused by validate_source above.
+    # future versions (v9+) are still refused by validate_source above.
+    #
+    # v8 (NOTES-03) adds the learner_notes table; that table is deliberately
+    # NOT exported yet: no notes section is emitted and no note title, body,
+    # id or revision appears anywhere in the document. The exported document
+    # format is unchanged from v5..v7.
     version = int(facts["version"])
     if version < 5:
         raise ExportError(
-            f"unsupported source schema version ({version}; this build supports 5-7): {source}"
+            f"unsupported source schema version ({version}; this build supports 5-8): {source}"
         )
 
     graph = _load_graph()

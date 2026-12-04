@@ -282,7 +282,7 @@ def test_export_matches_known_activity(populated):
 
     assert document["schema"] == EXPORT_SCHEMA
     assert document["version"] == EXPORT_VERSION
-    assert document["schema_version"] == 7
+    assert document["schema_version"] == 8
     assert isinstance(document["generated_at_utc"], str)
 
     practice = next(a for a in document["attempts"] if a["attempt_id"] == populated["ids"]["practice_attempt_id"])
@@ -642,20 +642,61 @@ def test_export_refuses_alias_destination(populated):
 
 # --- v5 schema compatibility (DATA-02 closeout) ───────────────────────────────
 
-def _downgrade_to_v5(source, destination):
-    """Write a disposable v5 copy: drop the v6 tables and the v6/v7 migration rows.
+#: Complete table set of a genuine v5 database (migrations 0001-0005).
+_V5_TABLES = {
+    "schema_migrations",
+    "attempts",
+    "checkpoints",
+    "checkpoint_questions",
+    "review_schedules",
+    "diagnostic_runs",
+    "diagnostic_questions",
+}
 
-    v5 predates timed study sessions, so the copy carries only the v5-era
-    tables (attempts/checkpoints/review_schedules/diagnostics) and a
+#: Named indexes created by migrations 0001-0005. SQLite's implicit
+#: ``sqlite_autoindex_*`` entries are derived from the tables and excluded.
+_V5_INDEXES = {
+    "idx_attempts_skill_id",
+    "idx_checkpoints_skill_id",
+    "idx_review_schedules_due_date",
+    "idx_diagnostic_questions_run",
+}
+
+
+def _downgrade_to_v5(source, destination):
+    """Write a disposable, genuinely pre-notebook v5 copy of ``source``.
+
+    v5 predates timed study sessions (v6/v7) and notebook notes (v8), so drop
+    the v6 tables (and their indexes) plus the v8 ``learner_notes`` table, and
+    delete every migration row from v6 on. The copy must carry only the
+    v5-era tables (attempts/checkpoints/review_schedules/diagnostics) and a
     schema_migrations table whose maximum version is 5.
     """
     import shutil
 
     shutil.copy2(source, destination)
     with sqlite3.connect(destination) as conn:
+        conn.execute("DROP TABLE learner_notes")
         conn.execute("DROP TABLE session_exit_questions")
         conn.execute("DROP TABLE study_sessions")
         conn.execute("DELETE FROM schema_migrations WHERE version >= 6")
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        indexes = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master"
+                " WHERE type = 'index' AND name NOT LIKE 'sqlite_autoindex_%'"
+            )
+        }
+    # the fixture is only a legitimate v5 source if its schema objects are
+    # exactly v5-era: no v6 sessions tables/indexes, no v8 learner_notes
+    assert tables == _V5_TABLES
+    assert indexes == _V5_INDEXES
     return destination
 
 

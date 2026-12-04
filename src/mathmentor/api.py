@@ -53,6 +53,7 @@ from .session import (
 from .manifest import load_default_graph
 from .mock_catalog import build_mock_catalog
 from .mock_routes import create_mock_router
+from .note_routes import create_note_router
 from .scholarship_routes import create_scholarship_router
 from .review import DEFAULT_CAPACITY_MINUTES, require_utc
 from .store import (
@@ -467,6 +468,23 @@ def create_app(db_path=None, graph=None, clock=None, *, mock_definitions=None) -
     app.include_router(
         create_scholarship_router(_scholarship_connection_scope),
         prefix="/api/scholarships",
+    )
+
+    # --- isolated notebook note router (NOTES-04C) ----------------------------
+    #
+    # Mounted with the same trusted in-process scope pattern as scholarships:
+    # one fresh short-lived connection per operation, opened and closed in the
+    # handler thread. It reuses the SAME resolved store database
+    # (``store.db_path``) — never a new default path, never a cached
+    # connection, and it changes no commit semantics: the router owns no
+    # schema and enters and leaves the scope itself.
+
+    def _note_connection_scope():
+        return contextlib.closing(_mock_connection())
+
+    app.include_router(
+        create_note_router(_note_connection_scope),
+        prefix="/api/notes",
     )
 
     @app.get("/api/health")

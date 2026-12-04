@@ -46,7 +46,7 @@ artifact.
 
 ## Schema range supported
 
-The export accepts schema versions `5` through `7`. Validation is the shared
+The export accepts schema versions `5` through `8`. Validation is the shared
 `backup.validate_source` contract: required tables, no future version,
 `PRAGMA integrity_check` = `ok`, and a clean `PRAGMA foreign_key_check`. A
 source below v5 is refused immediately — before any query or publish — with a
@@ -58,10 +58,14 @@ lower schemas cannot be rendered without a different view).
   `session_exit_questions`) do not exist. The export reports **empty**
   `study_sessions` and zero `study_sessions_total` / `study_sessions_completed`
   — it does not fail, and it does not fabricate sessions.
-- **v6 and v7**: timed study sessions are included with stages, exit contract,
+- **v6, v7 and v8**: timed study sessions are included with stages, exit contract,
   and the (graded or pending) exit question.
+- **v8**: the `learner_notes` table exists but is intentionally **not** exported —
+  no notes section is emitted and no note title, body, id or revision appears
+  anywhere in the document. The document format is unchanged (the export is not
+  a substitute for the (unshared) notebook store).
 - **v1 through v4** (pre-diagnostics): refused — before any query or publish.
-- **Future versions** (e.g. v8+): refused with a clear error before any query
+- **Future versions** (e.g. v9+): refused with a clear error before any query
   or publish.
 - Session sections are emitted in the documented order (`study_sessions` is a
   list, one entry per session, sorted by `created_at`, `id`).
@@ -71,6 +75,8 @@ lower schemas cannot be rendered without a different view).
 The finished document is walked recursively and any key not in the documented
 allowlist aborts the export (fail closed). Never included:
 
+- `learner_notes` rows (v8+): no notes section, no note titles, bodies, ids or
+  revisions — the notes table is deliberately omitted from the document;
 - expected answers / answer values (practice, checkpoint, diagnostic, review,
   exit-question prompts' answers),
 - generation seeds,
