@@ -119,10 +119,10 @@ def test_pending_coverage_is_explicitly_zero_playable_for_that_skill():
 def test_default_graph_loads_and_reports_real_coverage():
     graph = load_default_graph()
     report = coverage_report(graph)
-    # The data file must be playable for counting/equal groups/symbolic equivalence/determinant 2x2/fraction parts/place value
+    # The data file must be playable for counting/equal groups/symbolic equivalence/determinant 2x2/fraction parts/place value/signed number order
     # and partial for the rest.
-    assert report.total_skills == 13
-    assert report.playable_skills == 6
+    assert report.total_skills == 14
+    assert report.playable_skills == 7
     assert report.pending_skills == 7
     assert "sn.counting" in report.playable_skill_ids
     assert "sn.equal_groups" in report.playable_skill_ids
@@ -130,4 +130,5 @@ def test_default_graph_loads_and_reports_real_coverage():
     assert "sn.unit-ii.determinant-2x2" in report.playable_skill_ids
     assert "sn.fraction_parts" in report.playable_skill_ids
     assert "sn.place_value" in report.playable_skill_ids
+    assert "sn.signed_number_order" in report.playable_skill_ids
     assert report.pending_skills > 0

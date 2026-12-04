@@ -40,6 +40,13 @@ The following families are supported:
   actually has. Generation delegates to the verified
   ``place_value.generate_place_value`` generator; the exact integer
   contribution literal is graded by the shared exact numeric grader.
+* ``signed_number_order`` — learner is shown two distinct readings in
+  [-20, 20] and reports which of the two readings is smaller; the answer is
+  the numeric minimum as a canonical signed integer literal. Generation
+  delegates to the verified ``signed_number_order.generate_signed_number_order``
+  generator; the exact integer literal is graded by the shared exact numeric
+  grader. The spec's min_value/max_value describe the fixed magnitude envelope
+  (exactly 1..20), not signed endpoints.
 
 The module rejects an unknown family or malformed bounds with
 ``GraphValidationError`` instead of degrading.
@@ -53,6 +60,7 @@ from .contracts import EXPANDED_INTENT, AnswerSpec, ExerciseSpec, Question
 from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR, generate_fraction_parts
 from .place_value import MAX_DIGITS, MIN_DIGITS, generate_place_value
+from .signed_number_order import generate_signed_number_order
 
 SUPPORTED_FAMILIES = (
     "count_items",
@@ -61,6 +69,7 @@ SUPPORTED_FAMILIES = (
     "determinant_2x2",
     "fraction_parts",
     "place_value",
+    "signed_number_order",
 )
 _MAX_ITEMS = 999_999
 
@@ -174,6 +183,26 @@ def _validate_spec(spec: ExerciseSpec) -> None:
         if spec.min_groups is not None or spec.max_groups is not None:
             raise GraphValidationError(
                 "place_value spec must not carry min_groups/max_groups"
+            )
+    elif spec.family == "signed_number_order":
+        # bool is an int subclass; reject it explicitly rather than treating
+        # True/False as magnitude bounds 1/0.
+        if isinstance(spec.min_value, bool) or isinstance(spec.max_value, bool):
+            raise GraphValidationError(
+                "signed_number_order min_value/max_value must be integers, not booleans"
+            )
+        # The declared magnitude envelope is fixed: exactly 1..20.
+        if spec.min_value != 1:
+            raise GraphValidationError(
+                "signed_number_order min_value (magnitude) must be 1"
+            )
+        if spec.max_value != 20:
+            raise GraphValidationError(
+                "signed_number_order max_value (magnitude) must be 20"
+            )
+        if spec.min_groups is not None or spec.max_groups is not None:
+            raise GraphValidationError(
+                "signed_number_order spec must not carry min_groups/max_groups"
             )
     else:
         if spec.min_groups is not None or spec.max_groups is not None:
@@ -378,6 +407,21 @@ def generate_question(spec: ExerciseSpec, seed: int) -> Question:
             seed=seed,
         )
 
+    if spec.family == "signed_number_order":
+        # FOUND-03A's generator owns the deterministic choices and the exact
+        # authored prompt; this module only maps them onto the Question
+        # contract. Seeds are normal bounded ints internally, so their decimal
+        # form is a stable, short generator seed.
+        parts = generate_signed_number_order(str(seed))
+        return Question(
+            id=f"q.signed_number_order.{seed}",
+            skill_id="",
+            kind="signed_number_order",
+            prompt=parts.prompt,
+            answer=AnswerSpec(kind="integer", value=parts.smaller_literal),
+            seed=seed,
+        )
+
     h = _hash_int(f"{spec.family}:{seed}")
 
     if spec.family == "count_items":
@@ -462,6 +506,7 @@ ANSWER_KIND_FOR_FAMILY = {
     "determinant_2x2": "integer",
     "fraction_parts": "fraction",
     "place_value": "integer",
+    "signed_number_order": "integer",
 }
 
 # Explicit, prompt-scoped answer-form intents authored per family. A family

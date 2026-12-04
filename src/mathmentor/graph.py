@@ -43,6 +43,7 @@ QUESTION_KINDS = (
     "determinant_2x2",
     "fraction_parts",
     "place_value",
+    "signed_number_order",
 )
 ANSWER_KINDS = ("integer", "fraction", "expression")
 SKILL_STATUSES = ("playable", "pending")
@@ -176,6 +177,28 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
         _require(
             min_groups is None and max_groups is None,
             f"{field} must not carry min_groups/max_groups for family place_value",
+        )
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
+    if family == "signed_number_order":
+        # The declared magnitude envelope is fixed: exactly 1..20.
+        _require(
+            min_value == 1,
+            f"{field}.min_value (magnitude) must be 1",
+        )
+        _require(
+            max_value == 20,
+            f"{field}.max_value (magnitude) must be 20",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family signed_number_order",
         )
         return ExerciseSpec(
             family=family,

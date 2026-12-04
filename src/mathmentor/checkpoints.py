@@ -21,7 +21,10 @@ Layout of the ten questions:
   ``fraction_parts`` family the application item is a robot sensor panel and
   confirmation questions use an original whole-board grid-row wording. For the
   ``place_value`` family the application item is a robot-parts inventory log and
-  confirmation questions use an original decimal counter display wording.
+  confirmation questions use an original decimal counter display wording. For the
+  ``signed_number_order`` family the application item is a launch-site elevation
+  readings transfer and confirmation questions use an original counter changes
+  wording.
 
 This module is pure logic and never touches the database; the Store layer
 is responsible for persistence. Tests drive the clock via injection.
@@ -44,6 +47,7 @@ from .errors import GraphValidationError
 from .fraction_parts import FractionParts, MAX_SEED_CHARS, generate_fraction_parts
 from .grading import grade_answer_spec
 from .place_value import PlaceValueQuestion, generate_place_value_scenario
+from .signed_number_order_scenarios import generate_signed_number_order_scenario
 
 MAX_SEED = 1_000_000
 QUESTIONS_PER_CHECKPOINT = 10
@@ -125,12 +129,13 @@ def _validate_generation_spec(spec: ExerciseSpec) -> None:
         "determinant_2x2",
         "fraction_parts",
         "place_value",
+        "signed_number_order",
     ):
         raise GraphValidationError(
             f"unknown exercise family {spec.family!r}; "
             "expected one of ('count_items', 'equal_groups', "
             "'symbolic_equivalence', 'determinant_2x2', 'fraction_parts', "
-            "'place_value')"
+            "'place_value', 'signed_number_order')"
         )
 
 
@@ -216,6 +221,60 @@ def _generate_place_value_question(
         raise GraphValidationError(str(exc)) from exc
 
 
+def _signed_number_order_seed(seed: int, *, variant: str = "standard") -> str:
+    """Bounded generator seed string for one signed_number_order transfer stage.
+
+    The ordinary transfer keeps the plain server seed (the same string the
+    standard generator sees). The confirmation transfer is domain-separated
+    from the ordinary transfer through the existing hash bounded by
+    ``MAX_SEED``, so a fresh confirmation cannot reuse the ordinary transfer's
+    draw even though both stages use the same ``"transfer"`` scenario wording.
+    """
+    if variant == "confirmation":
+        return str(_hash_int(f"transfer:confirmation:signed_number_order:{seed}") % MAX_SEED)
+    return str(seed)
+
+
+def _generate_signed_number_order_question(
+    spec: ExerciseSpec,
+    seed: int,
+    *,
+    stage: str,
+    variant: str = "standard",
+):
+    """Generate one signed_number_order question for one checkpoint stage.
+
+    Transfer and confirmation bypass ``generate_question``, so the fixed
+    magnitude envelope (exactly 1..20) and the absence of group bounds are
+    validated here explicitly — the scenario helper only owns the bounded seed
+    and the deterministic question. The context is fixed to the standard
+    wording by stage; no alternate context is drawn for this family.
+    """
+    if isinstance(spec.min_value, bool) or isinstance(spec.max_value, bool):
+        raise GraphValidationError(
+            "signed_number_order min_value/max_value must be integers, not booleans"
+        )
+    if spec.min_value != 1:
+        raise GraphValidationError(
+            "signed_number_order min_value (magnitude) must be 1"
+        )
+    if spec.max_value != 20:
+        raise GraphValidationError(
+            "signed_number_order max_value (magnitude) must be 20"
+        )
+    if spec.min_groups is not None or spec.max_groups is not None:
+        raise GraphValidationError(
+            "signed_number_order spec must not carry min_groups/max_groups"
+        )
+    try:
+        return generate_signed_number_order_scenario(
+            _signed_number_order_seed(seed, variant=variant),
+            stage=stage,
+        )
+    except ValueError as exc:
+        raise GraphValidationError(str(exc)) from exc
+
+
 def _generate_transfer_question(
     spec: ExerciseSpec, seed: int, *, variant: str = "standard"
 ) -> dict:
@@ -291,6 +350,12 @@ def _generate_transfer_question(
             "Give the exact fraction; an equivalent fraction is accepted."
         )
         value = parts.answer_literal
+    elif spec.family == "signed_number_order":
+        parts = _generate_signed_number_order_question(
+            spec, seed, stage="transfer", variant=variant
+        )
+        prompt = parts.prompt
+        value = parts.smaller_literal
     else:  # pragma: no cover - _validate_generation_spec guarantees this
         raise GraphValidationError(f"unknown exercise family {spec.family!r}")
     out = {
@@ -373,6 +438,12 @@ def _generate_confirmation_question(
             "Give the exact fraction; an equivalent fraction is accepted."
         )
         value_str = parts.answer_literal
+    elif spec.family == "signed_number_order":
+        parts = _generate_signed_number_order_question(
+            spec, seed, stage="confirmation"
+        )
+        prompt = parts.prompt
+        value_str = parts.smaller_literal
     else:  # pragma: no cover - validated upstream
         raise GraphValidationError(f"unknown exercise family {spec.family!r}")
     out = {

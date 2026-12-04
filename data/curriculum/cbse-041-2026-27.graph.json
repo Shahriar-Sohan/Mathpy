@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -95,6 +95,22 @@
         "context": "place value chart",
         "min_value": 2,
         "max_value": 4
+      },
+      "source": null
+    },
+    {
+      "id": "sn.signed_number_order",
+      "title": "Ordering signed numbers",
+      "strand": "number-foundations",
+      "prerequisites": [
+        "sn.place_value"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "signed_number_order",
+        "context": "signed number line",
+        "min_value": 1,
+        "max_value": 20
       },
       "source": null
     },
@@ -920,6 +936,116 @@
         "value": "0"
       },
       "seed": 90
+    },
+    {
+      "id": "q.signed_number_order.1",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: -15 and 5. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-15"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.signed_number_order.3",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: -14 and 0. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-14"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.signed_number_order.4",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: -14 and -11. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-14"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.signed_number_order.9",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: -16 and -15. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-16"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.signed_number_order.16",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: 5 and 0. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 16
+    },
+    {
+      "id": "q.signed_number_order.17",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: 0 and 14. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 17
+    },
+    {
+      "id": "q.signed_number_order.26",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: 0 and 19. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 26
+    },
+    {
+      "id": "q.signed_number_order.29",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: -16 and -20. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-20"
+      },
+      "seed": 29
+    },
+    {
+      "id": "q.signed_number_order.37",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: 8 and -7. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-7"
+      },
+      "seed": 37
+    },
+    {
+      "id": "q.signed_number_order.44",
+      "skill_id": "sn.signed_number_order",
+      "kind": "signed_number_order",
+      "prompt": "Two readings are shown: 0 and -3. Which of the two readings is smaller? Give the smaller number as a signed integer (including zero).",
+      "answer": {
+        "kind": "integer",
+        "value": "-3"
+      },
+      "seed": 44
     }
   ],
   "checkpoints": [
@@ -1027,6 +1153,24 @@
         "q.place_value.30",
         "q.place_value.72",
         "q.place_value.90"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.signed_number_order",
+      "skill_id": "sn.signed_number_order",
+      "question_ids": [
+        "q.signed_number_order.1",
+        "q.signed_number_order.3",
+        "q.signed_number_order.4",
+        "q.signed_number_order.9",
+        "q.signed_number_order.16",
+        "q.signed_number_order.17",
+        "q.signed_number_order.26",
+        "q.signed_number_order.29",
+        "q.signed_number_order.37",
+        "q.signed_number_order.44"
       ],
       "min_correct": 8,
       "total": 10

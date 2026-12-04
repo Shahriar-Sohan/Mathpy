@@ -27,6 +27,11 @@ from .place_value_lesson import (
     PLACE_VALUE_LESSON,
     PLACE_VALUE_WORKED_EXAMPLE,
 )
+from .signed_number_order_lesson import (
+    SIGNED_NUMBER_ORDER_HINTS,
+    SIGNED_NUMBER_ORDER_LESSON,
+    SIGNED_NUMBER_ORDER_WORKED_EXAMPLE,
+)
 from .python_lab import LABS, get_lab, trace_program
 
 from .diagnostic import (
@@ -145,6 +150,7 @@ LESSONS: Dict[str, Dict[str, Any]] = {
         "why": "A fraction is a portion of one whole: a row of equal-sized pixels, the selected ones shaded, shows exactly how much of that whole is chosen. It is a picture of a portion of a whole — not a score, a grade, or exam provenance.",
     },
     "sn.place_value": PLACE_VALUE_LESSON,
+    "sn.signed_number_order": SIGNED_NUMBER_ORDER_LESSON,
 }
 
 WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
@@ -201,6 +207,7 @@ WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
         "answer": "2/4",
     },
     "sn.place_value": PLACE_VALUE_WORKED_EXAMPLE,
+    "sn.signed_number_order": SIGNED_NUMBER_ORDER_WORKED_EXAMPLE,
 }
 
 HINTS: Dict[str, List[str]] = {
@@ -230,6 +237,7 @@ HINTS: Dict[str, List[str]] = {
         "Place the shaded count above the total count as a fraction, then verify it makes sense — the shaded part cannot be larger than the whole.",
     ],
     "sn.place_value": PLACE_VALUE_HINTS,
+    "sn.signed_number_order": SIGNED_NUMBER_ORDER_HINTS,
 }
 
 

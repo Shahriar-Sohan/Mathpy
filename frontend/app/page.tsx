@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import DiagnosticCard from '../components/DiagnosticCard';
 import FractionStrip from '../components/FractionStrip';
 import PlaceValueTable from '../components/PlaceValueTable';
+import SignedNumberLine from '../components/SignedNumberLine';
 import StudySessionCard from '../components/StudySessionCard';
 import {
   apiFetch,
@@ -74,6 +75,42 @@ function isBoundValidPlaceValueTable(
     typeof number === 'number' && Number.isFinite(number) && Number.isInteger(number) &&
     number >= 10 && number <= 9999 &&
     isPlaceValuePlace(highlightPlace)
+  );
+}
+
+type BoundValidNumberLine = {
+  minimum: number;
+  maximum: number;
+  points: readonly number[];
+};
+
+// The signed-number line is shown only when the authored metadata is present
+// and bound-valid: two distinct whole-number points inside a finite integer
+// range that straddles zero, bounded to [-20, 20]. The metadata is treated as
+// unknown until every field is checked, so malformed JSON falls back to the
+// lesson's original visual text instead of mounting a broken chart.
+function isBoundValidNumberLine(line: unknown): line is BoundValidNumberLine {
+  if (!line || typeof line !== 'object') return false;
+  const { minimum, maximum, points } = line as {
+    minimum?: unknown;
+    maximum?: unknown;
+    points?: unknown;
+  };
+  if (
+    typeof minimum !== 'number' || !Number.isFinite(minimum) || !Number.isInteger(minimum) ||
+    typeof maximum !== 'number' || !Number.isFinite(maximum) || !Number.isInteger(maximum) ||
+    minimum < -20 || maximum > 20 || minimum >= 0 || maximum <= 0
+  ) {
+    return false;
+  }
+  if (!Array.isArray(points) || points.length !== 2) return false;
+  const [first, second] = points;
+  return (
+    typeof first === 'number' && Number.isFinite(first) && Number.isInteger(first) &&
+    typeof second === 'number' && Number.isFinite(second) && Number.isInteger(second) &&
+    first !== second &&
+    first >= minimum && first <= maximum &&
+    second >= minimum && second <= maximum
   );
 }
 
@@ -627,6 +664,7 @@ export default function Page() {
     const sk = view.skill;
     const lesson = sk.lesson;
     const worked = sk.worked_example;
+    const numberLine = lesson && isBoundValidNumberLine(lesson.number_line) ? lesson.number_line : null;
     return (
       <div className="lesson">
         <button className="btn btn-ghost btn-sm" onClick={() => setView({ name: 'today' })}>← Today</button>
@@ -639,6 +677,14 @@ export default function Page() {
             {isBoundValidFractionStrip(lesson.fraction_strip) ? (
               <div style={{ width: '100%', maxWidth: 520 }}>
                 <FractionStrip numerator={lesson.fraction_strip.numerator} denominator={lesson.fraction_strip.denominator} />
+              </div>
+            ) : numberLine ? (
+              <div style={{ width: '100%', maxWidth: 520 }}>
+                <SignedNumberLine
+                  minimum={numberLine.minimum}
+                  maximum={numberLine.maximum}
+                  points={numberLine.points}
+                />
               </div>
             ) : (
               <span className="visual">{lesson.visual}</span>
