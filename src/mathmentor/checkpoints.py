@@ -19,7 +19,9 @@ Layout of the ten questions:
   the spec's nominal context) and every prompt — including the application
   item — must differ from the passing checkpoint's prompts. For the
   ``fraction_parts`` family the application item is a robot sensor panel and
-  confirmation questions use an original whole-board grid-row wording.
+  confirmation questions use an original whole-board grid-row wording. For the
+  ``place_value`` family the application item is a robot-parts inventory log and
+  confirmation questions use an original decimal counter display wording.
 
 This module is pure logic and never touches the database; the Store layer
 is responsible for persistence. Tests drive the clock via injection.
@@ -41,6 +43,7 @@ from .contracts import AnswerSpec, ExerciseSpec
 from .errors import GraphValidationError
 from .fraction_parts import FractionParts, MAX_SEED_CHARS, generate_fraction_parts
 from .grading import grade_answer_spec
+from .place_value import PlaceValueQuestion, generate_place_value_scenario
 
 MAX_SEED = 1_000_000
 QUESTIONS_PER_CHECKPOINT = 10
@@ -121,11 +124,13 @@ def _validate_generation_spec(spec: ExerciseSpec) -> None:
         "symbolic_equivalence",
         "determinant_2x2",
         "fraction_parts",
+        "place_value",
     ):
         raise GraphValidationError(
             f"unknown exercise family {spec.family!r}; "
             "expected one of ('count_items', 'equal_groups', "
-            "'symbolic_equivalence', 'determinant_2x2', 'fraction_parts')"
+            "'symbolic_equivalence', 'determinant_2x2', 'fraction_parts', "
+            "'place_value')"
         )
 
 
@@ -162,6 +167,50 @@ def _generate_fraction_question(
     try:
         return generate_fraction_parts(
             _fraction_seed(stage, seed), spec.min_value, spec.max_value
+        )
+    except ValueError as exc:
+        raise GraphValidationError(str(exc)) from exc
+
+
+def _place_value_seed(seed: int, *, variant: str = "standard") -> str:
+    """Bounded generator seed string for one place_value transfer stage.
+
+    The ordinary transfer keeps the plain server seed (the same string the
+    standard generator sees). The confirmation transfer is domain-separated
+    from the ordinary transfer through the existing hash bounded by
+    ``MAX_SEED``, so a fresh confirmation cannot reuse the ordinary transfer's
+    draw even though both stages use the same ``"transfer"`` scenario wording.
+    """
+    if variant == "confirmation":
+        return str(_hash_int(f"transfer:confirmation:place_value:{seed}") % MAX_SEED)
+    return str(seed)
+
+
+def _generate_place_value_question(
+    spec: ExerciseSpec,
+    seed: int,
+    *,
+    stage: str,
+    variant: str = "standard",
+) -> PlaceValueQuestion:
+    """Generate one place_value question for one checkpoint stage.
+
+    Transfer and confirmation bypass ``generate_question``, so the spec's
+    digit-count bounds are validated here explicitly (the generator rejects
+    malformed bounds with ``ValueError``; checkpoint callers consistently see
+    ``GraphValidationError``). ``min_groups``/``max_groups`` are never valid
+    for this family.
+    """
+    if spec.min_groups is not None or spec.max_groups is not None:
+        raise GraphValidationError(
+            "place_value spec must not carry min_groups/max_groups"
+        )
+    try:
+        return generate_place_value_scenario(
+            _place_value_seed(seed, variant=variant),
+            spec.min_value,
+            spec.max_value,
+            stage=stage,
         )
     except ValueError as exc:
         raise GraphValidationError(str(exc)) from exc
@@ -225,6 +274,12 @@ def _generate_transfer_question(
         transfer = _determinant_question_dict(spec, private_seed, variant="transfer")
         prompt = transfer["prompt"]
         value = transfer["answer_value"]
+    elif spec.family == "place_value":
+        parts = _generate_place_value_question(
+            spec, seed, stage="transfer", variant=variant
+        )
+        prompt = parts.prompt
+        value = parts.answer_literal
     elif spec.family == "fraction_parts":
         parts = _generate_fraction_question(
             spec, seed, stage=f"transfer:{variant}"
@@ -303,6 +358,10 @@ def _generate_confirmation_question(
         )
         prompt = question["prompt"]
         value_str = question["answer_value"]
+    elif spec.family == "place_value":
+        parts = _generate_place_value_question(spec, seed, stage="confirmation")
+        prompt = parts.prompt
+        value_str = parts.answer_literal
     elif spec.family == "fraction_parts":
         parts = _generate_fraction_question(
             spec, seed, stage=_FRACTION_CONFIRMATION_STAGE

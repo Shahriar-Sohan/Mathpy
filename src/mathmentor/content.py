@@ -34,6 +34,12 @@ The following families are supported:
   ``fraction_parts.generate_fraction_parts`` generator; the exact unreduced
   ``numerator/denominator`` literal is graded by the shared exact numeric
   grader, so any equivalent fraction is accepted.
+* ``place_value`` — learner is shown a whole number with between 2 and 4
+  digits (bounded by the spec's min/max digit-count bounds) and reports the
+  value contributed by the digit in a selected one of the places that number
+  actually has. Generation delegates to the verified
+  ``place_value.generate_place_value`` generator; the exact integer
+  contribution literal is graded by the shared exact numeric grader.
 
 The module rejects an unknown family or malformed bounds with
 ``GraphValidationError`` instead of degrading.
@@ -46,6 +52,7 @@ import re
 from .contracts import EXPANDED_INTENT, AnswerSpec, ExerciseSpec, Question
 from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR, generate_fraction_parts
+from .place_value import MAX_DIGITS, MIN_DIGITS, generate_place_value
 
 SUPPORTED_FAMILIES = (
     "count_items",
@@ -53,6 +60,7 @@ SUPPORTED_FAMILIES = (
     "symbolic_equivalence",
     "determinant_2x2",
     "fraction_parts",
+    "place_value",
 )
 _MAX_ITEMS = 999_999
 
@@ -147,6 +155,25 @@ def _validate_spec(spec: ExerciseSpec) -> None:
         if spec.min_groups is not None or spec.max_groups is not None:
             raise GraphValidationError(
                 "fraction_parts spec must not carry min_groups/max_groups"
+            )
+    elif spec.family == "place_value":
+        # bool is an int subclass; reject it explicitly rather than treating
+        # True/False as digit-count bounds 1/0.
+        if isinstance(spec.min_value, bool) or isinstance(spec.max_value, bool):
+            raise GraphValidationError(
+                "place_value min_value/max_value must be integers, not booleans"
+            )
+        if spec.min_value < MIN_DIGITS:
+            raise GraphValidationError(
+                f"place_value min_value (digit) must be >= {MIN_DIGITS}"
+            )
+        if spec.max_value > MAX_DIGITS:
+            raise GraphValidationError(
+                f"place_value max_value (digit) must be <= {MAX_DIGITS}"
+            )
+        if spec.min_groups is not None or spec.max_groups is not None:
+            raise GraphValidationError(
+                "place_value spec must not carry min_groups/max_groups"
             )
     else:
         if spec.min_groups is not None or spec.max_groups is not None:
@@ -336,6 +363,21 @@ def generate_question(spec: ExerciseSpec, seed: int) -> Question:
             seed=seed,
         )
 
+    if spec.family == "place_value":
+        # FOUND-02A's generator owns the deterministic choices and the exact
+        # authored prompt; this module only maps them onto the Question
+        # contract. Seeds are normal bounded ints internally, so their
+        # decimal form is a stable, short generator seed.
+        parts = generate_place_value(str(seed), spec.min_value, spec.max_value)
+        return Question(
+            id=f"q.place_value.{seed}",
+            skill_id="",
+            kind="place_value",
+            prompt=parts.prompt,
+            answer=AnswerSpec(kind="integer", value=parts.answer_literal),
+            seed=seed,
+        )
+
     h = _hash_int(f"{spec.family}:{seed}")
 
     if spec.family == "count_items":
@@ -419,6 +461,7 @@ ANSWER_KIND_FOR_FAMILY = {
     "symbolic_equivalence": "expression",
     "determinant_2x2": "integer",
     "fraction_parts": "fraction",
+    "place_value": "integer",
 }
 
 # Explicit, prompt-scoped answer-form intents authored per family. A family

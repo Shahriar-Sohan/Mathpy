@@ -22,6 +22,11 @@ from pydantic import BaseModel, Field
 
 from pathlib import Path
 
+from .place_value_lesson import (
+    PLACE_VALUE_HINTS,
+    PLACE_VALUE_LESSON,
+    PLACE_VALUE_WORKED_EXAMPLE,
+)
 from .python_lab import LABS, get_lab, trace_program
 
 from .diagnostic import (
@@ -139,6 +144,7 @@ LESSONS: Dict[str, Dict[str, Any]] = {
         ],
         "why": "A fraction is a portion of one whole: a row of equal-sized pixels, the selected ones shaded, shows exactly how much of that whole is chosen. It is a picture of a portion of a whole — not a score, a grade, or exam provenance.",
     },
+    "sn.place_value": PLACE_VALUE_LESSON,
 }
 
 WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
@@ -194,6 +200,7 @@ WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
         ],
         "answer": "2/4",
     },
+    "sn.place_value": PLACE_VALUE_WORKED_EXAMPLE,
 }
 
 HINTS: Dict[str, List[str]] = {
@@ -222,6 +229,7 @@ HINTS: Dict[str, List[str]] = {
         "Count all the equal parts first, then count the shaded ones.",
         "Place the shaded count above the total count as a fraction, then verify it makes sense — the shaded part cannot be larger than the whole.",
     ],
+    "sn.place_value": PLACE_VALUE_HINTS,
 }
 
 

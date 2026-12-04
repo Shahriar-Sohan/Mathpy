@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -79,6 +79,22 @@
         "context": "shaded strip",
         "min_value": 5,
         "max_value": 12
+      },
+      "source": null
+    },
+    {
+      "id": "sn.place_value",
+      "title": "Place value",
+      "strand": "number-foundations",
+      "prerequisites": [
+        "sn.fraction_parts"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "place_value",
+        "context": "place value chart",
+        "min_value": 2,
+        "max_value": 4
       },
       "source": null
     },
@@ -794,6 +810,116 @@
         "value": "6/8"
       },
       "seed": 12
+    },
+    {
+      "id": "q.place_value.1",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 20, what value does the digit in the tens place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "20"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.place_value.3",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 80, what value does the digit in the ones place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.place_value.4",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 1357, what value does the digit in the tens place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "50"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.place_value.7",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 5161, what value does the digit in the ones place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "1"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.place_value.9",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 3574, what value does the digit in the thousands place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "3000"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.place_value.10",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 72, what value does the digit in the ones place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "2"
+      },
+      "seed": 10
+    },
+    {
+      "id": "q.place_value.22",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 507, what value does the digit in the hundreds place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "500"
+      },
+      "seed": 22
+    },
+    {
+      "id": "q.place_value.30",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 45, what value does the digit in the tens place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "40"
+      },
+      "seed": 30
+    },
+    {
+      "id": "q.place_value.72",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 7197, what value does the digit in the thousands place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "7000"
+      },
+      "seed": 72
+    },
+    {
+      "id": "q.place_value.90",
+      "skill_id": "sn.place_value",
+      "kind": "place_value",
+      "prompt": "In the number 8025, what value does the digit in the hundreds place contribute? Give the exact value as a whole number.",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 90
     }
   ],
   "checkpoints": [
@@ -883,6 +1009,24 @@
         "q.fraction_parts.10",
         "q.fraction_parts.11",
         "q.fraction_parts.12"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.place_value",
+      "skill_id": "sn.place_value",
+      "question_ids": [
+        "q.place_value.1",
+        "q.place_value.3",
+        "q.place_value.4",
+        "q.place_value.7",
+        "q.place_value.9",
+        "q.place_value.10",
+        "q.place_value.22",
+        "q.place_value.30",
+        "q.place_value.72",
+        "q.place_value.90"
       ],
       "min_correct": 8,
       "total": 10

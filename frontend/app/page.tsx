@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DiagnosticCard from '../components/DiagnosticCard';
 import FractionStrip from '../components/FractionStrip';
+import PlaceValueTable from '../components/PlaceValueTable';
 import StudySessionCard from '../components/StudySessionCard';
 import {
   apiFetch,
@@ -51,6 +52,28 @@ function isBoundValidFractionStrip(strip: { numerator: number; denominator: numb
     Number.isInteger(numerator) && Number.isInteger(denominator) &&
     denominator >= 2 && denominator <= 12 &&
     numerator >= 0 && numerator <= denominator
+  );
+}
+
+type PlaceValuePlace = 'ones' | 'tens' | 'hundreds' | 'thousands';
+
+// The native place-value table is shown only when the authored metadata is
+// present and bound-valid: a finite integer 10..9999 and one of the four known
+// places. Anything else quietly hides the table and keeps the lesson's existing
+// visual text, so old lessons and fraction lessons are unchanged.
+function isPlaceValuePlace(value: unknown): value is PlaceValuePlace {
+  return value === 'ones' || value === 'tens' || value === 'hundreds' || value === 'thousands';
+}
+
+function isBoundValidPlaceValueTable(
+  table: { number?: unknown; highlight_place?: unknown } | undefined | null,
+): table is { number: number; highlight_place: PlaceValuePlace } {
+  if (!table || typeof table !== 'object') return false;
+  const { number, highlight_place: highlightPlace } = table;
+  return (
+    typeof number === 'number' && Number.isFinite(number) && Number.isInteger(number) &&
+    number >= 10 && number <= 9999 &&
+    isPlaceValuePlace(highlightPlace)
   );
 }
 
@@ -620,6 +643,14 @@ export default function Page() {
             ) : (
               <span className="visual">{lesson.visual}</span>
             )}
+            {isBoundValidPlaceValueTable(lesson.place_value_table) ? (
+              <div style={{ width: '100%', maxWidth: 520 }}>
+                <PlaceValueTable
+                  number={lesson.place_value_table.number}
+                  highlightPlace={lesson.place_value_table.highlight_place}
+                />
+              </div>
+            ) : null}
             <div className="section-title">Steps</div>
             <ol className="steps">{lesson.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           </div>

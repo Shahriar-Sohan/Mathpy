@@ -33,6 +33,7 @@ from .contracts import (
 from .content import ANSWER_INTENT_FOR_FAMILY, SUPPORTED_FAMILIES
 from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR
+from .place_value import MAX_DIGITS, MIN_DIGITS
 from .grading import parse_numeric
 
 QUESTION_KINDS = (
@@ -41,6 +42,7 @@ QUESTION_KINDS = (
     "symbolic_equivalence",
     "determinant_2x2",
     "fraction_parts",
+    "place_value",
 )
 ANSWER_KINDS = ("integer", "fraction", "expression")
 SKILL_STATUSES = ("playable", "pending")
@@ -153,6 +155,27 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
         _require(
             min_groups is None and max_groups is None,
             f"{field} must not carry min_groups/max_groups for family fraction_parts",
+        )
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
+    if family == "place_value":
+        _require(
+            min_value >= MIN_DIGITS,
+            f"{field}.min_value (digit) must be >= {MIN_DIGITS}",
+        )
+        _require(
+            max_value <= MAX_DIGITS,
+            f"{field}.max_value (digit) must be <= {MAX_DIGITS}",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family place_value",
         )
         return ExerciseSpec(
             family=family,
