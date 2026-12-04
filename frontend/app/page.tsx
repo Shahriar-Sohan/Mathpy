@@ -512,6 +512,14 @@ export default function Page() {
             )}
           </div>
 
+          <a
+            className="btn btn-ghost btn-sm"
+            href="/scholarships"
+            style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginTop: 12 }}
+          >
+            Scholarship deadlines
+          </a>
+
           <div className="section-title">All skills</div>
           <div className="grid skills">
             {state.skills.map((s) => (

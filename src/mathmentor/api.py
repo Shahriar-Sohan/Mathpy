@@ -10,6 +10,7 @@ already reveals.
 """
 from __future__ import annotations
 
+import contextlib
 import sqlite3
 from typing import Any, Dict, List, Optional
 
@@ -52,6 +53,7 @@ from .session import (
 from .manifest import load_default_graph
 from .mock_catalog import build_mock_catalog
 from .mock_routes import create_mock_router
+from .scholarship_routes import create_scholarship_router
 from .review import DEFAULT_CAPACITY_MINUTES, require_utc
 from .store import (
     MAX_HINT_LEVEL,
@@ -449,6 +451,22 @@ def create_app(db_path=None, graph=None, clock=None, *, mock_definitions=None) -
             _mock_connection,
         ),
         prefix="/api/mock",
+    )
+
+    # --- isolated scholarship deadline router (AWARD05-M5) ──────────────────────
+    #
+    # Mounted with the trusted in-process scope the app store owns: one fresh
+    # short-lived connection per operation, opened and closed in the handler
+    # thread. It reuses the SAME resolved store database (``store.db_path``)
+    # — never a new default path, never a second store, and it changes no
+    # commit semantics: the router enters and leaves the scope itself.
+
+    def _scholarship_connection_scope():
+        return contextlib.closing(_mock_connection())
+
+    app.include_router(
+        create_scholarship_router(_scholarship_connection_scope),
+        prefix="/api/scholarships",
     )
 
     @app.get("/api/health")
