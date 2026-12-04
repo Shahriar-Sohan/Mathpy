@@ -202,26 +202,41 @@ def db_path(tmp_path):
 # --- route shape and method surface -----------------------------------------
 
 
-def test_router_exposes_post_empty_path_without_adding_other_write_routes():
+def test_router_exposes_exact_method_path_pairs_without_other_write_routes():
     def unused_scope():
         raise AssertionError("connection_scope must not be called")
 
     router = create_note_router(unused_scope)
 
-    post_routes = [
-        route
-        for route in router.routes
-        if "POST" in (getattr(route, "methods", set()) or set())
-    ]
-    assert len(post_routes) == 1
-    assert getattr(post_routes[0], "path", None) == ""
-    assert getattr(post_routes[0], "methods", None) == {"POST"}
-
-    methods = set()
-    for route in router.routes:
-        methods |= set(getattr(route, "methods", set()) or set())
-    assert methods == {"GET", "POST"}
+    # A flat APIRouter: no mounted child, no trailing-slash child route.
     assert not any(isinstance(route, Mount) for route in router.routes)
+
+    paths = set()
+    all_methods = set()
+    pairs = set()
+    for route in router.routes:
+        methods = set(getattr(route, "methods", None) or set())
+        path = getattr(route, "path", None)
+        assert methods, f"route {path!r} exposes no methods"
+        assert path is not None
+        all_methods |= methods
+        paths.add(path)
+        for method in methods:
+            pairs.add((method, path))
+
+    # Exactly the read/create/update surface; no DELETE/PATCH (or any other)
+    # route is registered. The empty path is the mount prefix itself, so the
+    # canonical URL is served without a trailing-slash redirect.
+    assert all_methods <= {"GET", "POST", "PUT"}
+    assert "DELETE" not in all_methods
+    assert "PATCH" not in all_methods
+    assert paths == {"", "/{note_id}"}
+    assert pairs == {
+        ("GET", ""),
+        ("GET", "/{note_id}"),
+        ("POST", ""),
+        ("PUT", "/{note_id}"),
+    }
 
 
 def test_openapi_exposes_canonical_post_and_create_is_served_without_redirect(

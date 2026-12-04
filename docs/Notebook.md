@@ -12,7 +12,8 @@ local SQLite database as the rest of MathMentor.
 3. **← Back to Today** returns to the Today view.
 
 The page lists your saved notes (or says "No notes saved yet." when it is
-empty) and carries the **New note** form.
+empty) and carries the **New note** form. Open a row to read the note; its
+detail also offers **Edit note**.
 
 ## Create a note
 
@@ -43,13 +44,42 @@ Each saved note appears as a row with its title.
 Only one note's details are shown at a time. Notes load 20 summaries at a
 time; when more exist, **Load more** fetches the next page.
 
+## Edit a note
+
+A saved note can be changed from its detail without leaving Notebook.
+
+1. Open the note's detail (see **Read a note**).
+2. Choose **Edit note**. The editor opens below the note with the stored
+   Title and Note already filled in; focus moves to Title.
+3. Change the **Title** and/or **Note**, then choose **Save changes**.
+
+Only one editor is open at a time, and while it is open the note rows cannot
+be opened or closed — finish with **Save changes** or **Cancel** first. The
+save is checked against the revision the editor was opened at. If the note
+changed elsewhere first, the save is refused as stale: "This note changed
+elsewhere. Your draft is still here." Nothing is overwritten and your text
+stays in the fields. That draft lives only in the open editor, so copy it
+before choosing **Cancel** if you want to keep it.
+
+**Cancel** explicitly discards the draft (including a draft left after a
+conflict), closes the editor, and re-reads the note; the detail shows the
+latest stored revision when it reloads. **Save changes** and **Cancel** are
+both disabled while a save is in flight. On success the editor closes and
+the row title and detail update to the stored record: a changed note's
+revision advances by exactly one, while re-saving identical text at the
+same revision is a no-op. The same title and note limits as **Create a
+note** apply.
+
 ## Keyboard
 
 Everything the Notebook offers works from the keyboard: **Tab** moves
-between the back link, the note rows, the form fields, **Save note**, and
-**Load more**; **Enter** (or **Space** on a button) activates the focused
-control. Expanded rows expose their state to assistive technology
-(`aria-expanded`, and a labelled detail region).
+between the back link, the note rows, **Edit note**, the **New note**
+fields, **Save note**, and **Load more**; inside the editor it reaches
+Title, Note, **Save changes** and **Cancel**. **Enter** (or **Space** on a
+button) activates the focused control. **Edit note** moves focus to Title,
+and closing the editor returns focus to **Edit note**. Expanded rows expose
+their state to assistive technology (`aria-expanded`, and a labelled detail
+region).
 
 ## Persistence
 
@@ -84,8 +114,6 @@ control. Expanded rows expose their state to assistive technology
 ## What the Notebook does not do
 
 - **No search.** There is no search box and no way to filter the list.
-- **No edit.** A saved note cannot be changed. There is no edit control,
-  no edit endpoint and no editor.
 - **No delete.** A saved note cannot be removed from the app. There is no
   delete control and no delete endpoint.
 - **No automatic recovery.** There is no undo, no trash, no version
@@ -96,30 +124,64 @@ control. Expanded rows expose their state to assistive technology
 
 The scope below is what has actually been run; nothing broader is claimed.
 
-- **One isolated Microsoft Edge test passed at a 390x844 viewport (13.6s).**
-  It covered the notebook save-and-read journey: keyboard entry from Today,
-  a real save through the form, keyboard open of the row, the literal
-  two-line body (including HTML-looking text) shown verbatim, a page reload
-  that kept the note, no horizontal overflow (document scroll width = 390px)
-  and no uncaught page error. Evidence:
+- **Current full backend regression (edit increment): 1503 passed, 2 host
+  skips, 1 warning in 94.24s.** Exit code 0. The two skips are host
+  limitations, not notebook failures: the Windows symlink-privilege skip in
+  `tests/test_backup.py` and the missing Europe/London tzdata skip in
+  `tests/test_timed_mock.py`. The warning is the Starlette
+  `TestClient`/httpx deprecation notice, not a notebook failure. Evidence:
+  `.scratch/notes08h-regression-20261204T073323Z-15920/run.log`.
+- **Focused revision-aware edit cases: 9 passed, 1 warning in 2.18s.** The
+  nine tests in `tests/test_note_routes_update.py` covered a changed save
+  persisted with the revision incremented by one and `no-store`, an
+  identical-payload no-op, a stale revision refused with 409 and no
+  overwrite, a boolean revision refused with 422, an absent id returning
+  404, an extra JSON member refused with 422, an oversized streamed body
+  refused with 413, a wrong content type refused with 415 before the
+  database is opened, malformed JSON and an invalid UUID refused with 422,
+  and a changed payload at the maximum revision refused while the same
+  payload remained a no-op. Evidence:
+  `.scratch/notes08h-regression-20261204T073323Z-15920/update-cases.log`.
+- **Current edit/conflict UI result: the isolated Edge two-tab conflict test
+  passed on its first run, `1 passed (15.8s)`, at a 390x844 viewport.** Two
+  tabs opened the same note at rev 1. The first tab saved and won at rev 2; the
+  second tab's save was visibly refused while its draft stayed present and
+  untouched, and a real same-origin GET returned the winner's body at rev 2.
+  No raw backend error appeared, and the document scroll width stayed within
+  392px at the 390px viewport. Evidence:
+  `.scratch/notebook-edit-conflict-edge/.last-run.json` (`"status":
+  "passed"`, no failed tests) and the full-page winner and conflict
+  screenshots in
+  `.scratch/notebook-edit-conflict-edge/e2e-notebook-edit-conflict-e47a9-efused-with-draft-preserved/`.
+  This is one isolated Edge pass at a 390px viewport, not a physical-device
+  test.
+- **One isolated Microsoft Edge test passed at a 390x844 viewport (13.6s);
+  this is the create/read baseline.** It covered the notebook save-and-read
+  journey: keyboard entry from Today, a real save through the form, keyboard
+  open of the row, the literal two-line body (including HTML-looking text)
+  shown verbatim, a page reload that kept the note, no horizontal overflow
+  (document scroll width = 390px) and no uncaught page error. Evidence:
   `.scratch/notebook-journey-edge-ready/` (`.last-run.json` reports
   `"status": "passed"` with no failed tests, plus the rendered DOM evidence
   and full-page screenshot).
-- **The hardened pass was not a clean first run.** Earlier attempts failed
-  first on a selector strict-mode violation (`getByLabel('Note')` resolved
-  to the two labelled regions as well as the textarea), then on a
-  detail-readiness race: the detail region became visible while its
-  asynchronous fetch was still in flight, so the body assertion could read
-  it before the body rendered. The spec now targets the textbox by role and
-  polls the rendered pre-wrap body before asserting. The final hardened run
-  is green. No physical-device test and no other browser were exercised —
-  this was one isolated Edge pass at a 390px viewport, not a device test.
-- **Full Python suite: 1494 passed, 2 skipped, 1 warning in 88.02s.** The
-  two skips are host limitations, not notebook failures: the Windows
-  symlink-privilege skip in `tests/test_backup.py` and the missing
-  Europe/London tzdata skip in `tests/test_timed_mock.py`. The warning is
-  the Starlette `TestClient`/httpx deprecation notice, not a notebook
-  failure. Evidence: `.scratch/notes-full-20261204T065528Z/log.txt`.
+- **The hardened create/read pass was not a clean first run.** Earlier
+  attempts failed first on a selector strict-mode violation
+  (`getByLabel('Note')` resolved to the two labelled regions as well as the
+  textarea), then on a detail-readiness race: the detail region became
+  visible while its asynchronous fetch was still in flight, so the body
+  assertion could read it before the body rendered. The spec now targets the
+  textbox by role and polls the rendered pre-wrap body before asserting. The
+  final hardened run is green. No physical-device test and no other browser
+  were exercised — this was one isolated Edge pass at a 390px viewport, not
+  a device test.
+- **Baseline for the create/read increment: full Python suite 1494 passed,
+  2 skipped, 1 warning in 88.02s.** The current count above includes this
+  baseline and the nine focused edit cases. The two skips are host
+  limitations, not notebook failures: the Windows symlink-privilege skip in
+  `tests/test_backup.py` and the missing Europe/London tzdata skip in
+  `tests/test_timed_mock.py`. The warning is the Starlette
+  `TestClient`/httpx deprecation notice, not a notebook failure. Evidence:
+  `.scratch/notes-full-20261204T065528Z/log.txt`.
 - **Migration, backup and export regression: 58 passed, 1 skipped.** This
   covered the v8 `learner_notes` migration, the backup/restore round trip
   and the v8 export omission; the single skip is the pre-existing Windows
@@ -132,6 +194,6 @@ The scope below is what has actually been run; nothing broader is claimed.
   the v8 change — the document format is unchanged and no note content
   leaks into the export.
 
-These are recorded test results from the implementation work; no tests were
-re-run for this guide. No clean-first-run claim is made for the Edge
-journey, and no device, cloud-sync or LAN use is verified or documented.
+These are recorded results from the implementation work. No physical-device,
+cloud-sync or LAN use is verified or documented, and the create/read Edge
+journey makes no clean-first-run claim.

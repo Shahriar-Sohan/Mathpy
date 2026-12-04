@@ -33,6 +33,13 @@ export interface CreateNoteInput {
   body: string;
 }
 
+/** A note update: exactly the JSON keys `title`, `body` and `expected_revision`. */
+export interface UpdateNoteInput {
+  title: string;
+  body: string;
+  expectedRevision: number;
+}
+
 export interface ListNotesParams {
   /** Page size in 1..50; omitted leaves the server default. */
   limit?: number;
@@ -84,6 +91,23 @@ export async function createNote(
   return apiFetch<NoteRecord>(NOTES_PATH, {
     method: 'POST',
     body: JSON.stringify(input),
+    signal,
+  });
+}
+
+/** Replace one note with a JSON PUT body carrying the revision precondition. */
+export async function updateNote(
+  noteId: string,
+  input: UpdateNoteInput,
+  signal?: AbortSignal,
+): Promise<NoteResult<NoteRecord>> {
+  return apiFetch<NoteRecord>(`${NOTES_PATH}/${encodeURIComponent(noteId)}`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      title: input.title,
+      body: input.body,
+      expected_revision: input.expectedRevision,
+    }),
     signal,
   });
 }

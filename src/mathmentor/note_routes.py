@@ -1,8 +1,9 @@
-"""Standalone HTTP router for notebook notes (NOTES-04A/04B).
+"""Standalone HTTP router for notebook notes (NOTES-04A/04B/08C).
 
 This module is a thin, independently mountable transport layer over the
-existing :mod:`mathmentor.note_store` reader and creator. It exposes exactly
-three relative routes, ``GET ''``, ``GET /{note_id}`` and ``POST ''``, and
+existing :mod:`mathmentor.note_store` reader, creator and updater. It exposes
+exactly four relative routes, ``GET ''``, ``GET /{note_id}``, ``POST ''``
+and ``PUT /{note_id}``, and
 owns no persistence, schema, migration, default database or business logic:
 
 * the factory accepts a **trusted** ``connection_scope`` callable. It must
@@ -10,14 +11,15 @@ owns no persistence, schema, migration, default database or business logic:
   :class:`sqlite3.Connection`; each request enters that manager once and
   leaves release/close to it. This module never opens a database, never
   caches a connection, never chooses a default path and never closes a
-  connection itself. The create path alone commits or rolls back through
-  ``with conn:``, and refuses a connection that already carries a caller
+  connection itself. The create and update paths commit or roll back through
+  ``with conn:``, and refuse a connection that already carries a caller
   transaction;
-* the empty route path keeps the planned mount prefix itself canonical:
+* the empty route path keeps the mount prefix itself canonical:
   ``app.include_router(router, prefix="/api/notes")`` serves ``/api/notes``
   directly (HTTP 200, no redirect) for both the list and the create
-  operation, and ``/api/notes/{note_id}`` for one note. The router is
-  intentionally not mounted in the production app;
+  operation, and ``/api/notes/{note_id}`` for one note (read and update).
+  This module mounts nothing itself; the application mounts the router at
+  ``/api/notes`` and standalone reuse mounts it with the same prefix;
 * ``GET ''`` is a bounded summary page. ``limit`` defaults to 20 and accepts
   only canonical ASCII decimal text in ``1..50``; ``after_id`` is the
   optional keyset cursor and must be an exact canonical lower-case UUID v4.
@@ -39,20 +41,33 @@ owns no persistence, schema, migration, default database or business logic:
   Starlette's threadpool. A new note and an identical resend both answer
   200 with the stored shape and ``Cache-Control: no-store``; a conflicting
   id answers 409; a scope/database/commit failure answers a generic 503;
+* ``PUT /{note_id}`` replaces one note's title/body under a revision-checked
+  compare-and-swap from exactly the JSON object keys ``title``, ``body``
+  and ``expected_revision``. The same bounded stream, media-type, strict
+  UTF-8/duplicate-key and content-free 415/413/422 checks apply; the path
+  id must be canonical, and ``expected_revision`` must be a real strict int
+  (never bool) in ``INITIAL_REVISION..MAX_REVISION``, with title/body
+  validated before the database opens. The synchronous storage phase
+  (:func:`mathmentor.note_store.update_note` inside ``with conn:``) runs in
+  Starlette's threadpool. A successful change and the identical-payload
+  no-op both answer 200 with the stored shape and ``Cache-Control:
+  no-store``; a stale revision answers a fixed 409; an absent id answers the
+  fixed 404; a differing payload at the maximum revision answers a fixed
+  422; a scope/database/commit failure answers a generic 503;
 * malformed query text, a repeated query parameter, a non-canonical path id
   or any other bounded-input violation answers a fixed, content-free 422
   before a connection is opened. Rejected text is never reflected;
 * a connection-scope, SQLite, integrity or stored-row failure answers a
   fixed, content-free 503 - never an empty page, never a missing-note 404
   and never raw error or learner text;
-* successful list, detail and create responses carry
+* successful list, detail, create and update responses carry
   ``Cache-Control: no-store`` so a learner's notebook text is not cached by
   an intermediary;
 * the two read endpoints are synchronous handlers, so the caller-supplied
   scope's enter/read/exit runs on Starlette's worker thread rather than the
-  ASGI event loop. The create endpoint reads the bounded request
-  asynchronously (headers and stream only) and moves its synchronous
-  connection phase onto the same worker pool with ``run_in_threadpool``.
+  ASGI event loop. The create and update endpoints read the bounded request
+  asynchronously (headers and stream only) and move their synchronous
+  connection phases onto the same worker pool with ``run_in_threadpool``.
 """
 from __future__ import annotations
 
@@ -70,13 +85,17 @@ from fastapi.responses import JSONResponse, Response
 from .note_fields import NoteFieldsError, validate_note_fields
 from .note_store import (
     DEFAULT_LIST_LIMIT,
+    INITIAL_REVISION,
     MAX_LIST_LIMIT,
+    MAX_REVISION,
     NoteConflictError,
     NotePage,
     NoteRecord,
+    NoteUsageError,
     create_note,
     get_note,
     list_notes,
+    update_note,
 )
 
 __all__ = [
@@ -86,6 +105,7 @@ __all__ = [
     "MAX_NOTE_REQUEST_BODY_BYTES",
     "NOTE_CONFLICT_DETAIL",
     "NOTE_CREATE_FAILURE_DETAIL",
+    "NOTE_UPDATE_CONFLICT_DETAIL",
     "NOTE_NOT_FOUND_DETAIL",
     "NOTE_PAYLOAD_TOO_LARGE_DETAIL",
     "NOTE_STORAGE_FAILURE_DETAIL",
@@ -102,6 +122,9 @@ NOTE_NOT_FOUND_DETAIL = "notebook note not found"
 NOTE_STORAGE_FAILURE_DETAIL = "could not read notebook notes"
 #: Fixed 409 detail; never includes the conflicting id or payload.
 NOTE_CONFLICT_DETAIL = "notebook note id already exists with a different payload"
+#: Fixed 409 detail for an update; never includes the requested id, the
+#: stored revision or any note text.
+NOTE_UPDATE_CONFLICT_DETAIL = "notebook note revision is stale"
 #: Fixed 503 detail for create; the same generic storage message as reads,
 #: so a create failure never reveals whether the scope, schema, commit or a
 #: stored row was at fault.
@@ -127,6 +150,8 @@ _MAX_LIMIT_CHARS = len(str(MAX_LIST_LIMIT))
 _MAX_CONTENT_LENGTH_CHARS = 20
 #: Exact JSON object members accepted by the create operation.
 _CREATE_KEYS = frozenset({"note_id", "title", "body"})
+#: Exact JSON object members accepted by the update operation.
+_UPDATE_KEYS = frozenset({"title", "body", "expected_revision"})
 
 ConnectionScope = Callable[[], AbstractContextManager[sqlite3.Connection]]
 
@@ -358,6 +383,63 @@ def _create_note_transactionally(
             return create_note(conn, note_id, title, body)
 
 
+def _validate_update_payload(raw: bytes) -> tuple[int, str, str]:
+    """Validate the exact update object before any database is opened.
+
+    Returns the strict ``expected_revision`` and the normalized title/body.
+    No rejected value is included in the raised error and no parsing
+    exception is chained.
+    """
+    document = _parse_json_object(raw)
+    if set(document) != _UPDATE_KEYS:
+        raise _InvalidRequest("keys")
+
+    title = document["title"]
+    body = document["body"]
+    expected_revision = document["expected_revision"]
+    if not isinstance(title, str) or not isinstance(body, str):
+        raise _InvalidRequest("field types")
+    if (
+        isinstance(expected_revision, bool)
+        or not isinstance(expected_revision, int)
+        or expected_revision < INITIAL_REVISION
+        or expected_revision > MAX_REVISION
+    ):
+        raise _InvalidRequest("expected_revision")
+    try:
+        fields = validate_note_fields(title, body)
+    except NoteFieldsError:
+        raise _InvalidRequest("fields") from None
+    return expected_revision, fields.title, fields.body
+
+
+def _update_note_transactionally(
+    connection_scope: ConnectionScope,
+    note_id: str,
+    expected_revision: int,
+    title: str,
+    body: str,
+) -> NoteRecord | None:
+    """Run one update on a fresh, caller-owned connection in a transaction.
+
+    The trusted scope must yield a fresh ordinary connection with no caller
+    transaction already open; otherwise the request could commit somebody
+    else's pending work. ``with conn:`` commits the validated update exactly
+    once on success and rolls the whole write back on any exception.
+    """
+    with connection_scope() as conn:
+        if not isinstance(conn, sqlite3.Connection):
+            raise _ScopeContractError(
+                "connection_scope must yield a sqlite3.Connection"
+            )
+        if conn.in_transaction:
+            raise _ScopeContractError(
+                "connection_scope yielded a connection with an open transaction"
+            )
+        with conn:
+            return update_note(conn, note_id, expected_revision, title, body)
+
+
 def _summary_page_payload(page: NotePage) -> dict[str, Any]:
     """Serialize one page explicitly; a summary never carries a body."""
     return {
@@ -390,14 +472,16 @@ def create_note_router(connection_scope: ConnectionScope) -> APIRouter:
     context manager that yields one caller-owned, freshly opened
     ``sqlite3.Connection``. The router enters the manager once per request
     and never opens, closes or caches a connection itself. Reads leave the
-    transaction untouched; create uses ``with conn:`` to commit or roll back
-    and refuses a connection that arrives with a transaction already open.
+    transaction untouched; the create and update routes use ``with conn:``
+    to commit or roll back and refuse a connection that arrives with a
+    transaction already open.
 
     The returned router carries the relative read routes ``GET ''`` and
-    ``GET /{note_id}`` plus the create route ``POST ''``. It is not mounted
-    in the production app; mount it with
-    ``app.include_router(router, prefix="/api/notes")`` when desired, which
-    serves the canonical ``/api/notes`` URL without a redirect.
+    ``GET /{note_id}`` plus the create route ``POST ''`` and the update
+    route ``PUT /{note_id}``. The returned router is never mounted by
+    this module; the application mounts it at ``/api/notes`` and standalone
+    reuse mounts it with ``app.include_router(router, prefix="/api/notes")``,
+    which serves the canonical ``/api/notes`` URL without a redirect.
     """
     if not callable(connection_scope):
         raise TypeError("connection_scope must be callable")
@@ -503,6 +587,67 @@ def create_note_router(connection_scope: ConnectionScope) -> APIRouter:
             return _error(503, NOTE_CREATE_FAILURE_DETAIL)
 
         # A new note and an identical idempotent resend are the same 200
+        # stored shape; the mutation must never be cached.
+        return _ok(_note_payload(record))
+
+    @router.put("/{note_id}")
+    async def update_note_endpoint(
+        request: Request, note_id: str
+    ) -> Response:
+        # The media type is checked before a single body byte is consumed,
+        # and the path identity before any body is streamed.
+        content_types = request.headers.getlist("content-type")
+        if (
+            len(content_types) != 1
+            or not _is_json_content_type(content_types[0])
+        ):
+            return _error(415, UNSUPPORTED_NOTE_MEDIA_TYPE_DETAIL)
+        try:
+            canonical_id = _canonical_note_id(note_id)
+        except _InvalidRequest:
+            return _error(422, INVALID_NOTE_REQUEST_DETAIL)
+
+        try:
+            raw_body = await _read_bounded_body(request)
+        except _PayloadTooLarge:
+            return _error(413, NOTE_PAYLOAD_TOO_LARGE_DETAIL)
+        except _InvalidRequest:
+            return _error(422, INVALID_NOTE_REQUEST_DETAIL)
+
+        # Exact keys, strict non-bool int revision and bounded fields are all
+        # validated before any database connection exists.
+        try:
+            expected_revision, title, body = _validate_update_payload(raw_body)
+        except _InvalidRequest:
+            return _error(422, INVALID_NOTE_REQUEST_DETAIL)
+
+        try:
+            record = await run_in_threadpool(
+                _update_note_transactionally,
+                connection_scope,
+                canonical_id,
+                expected_revision,
+                title,
+                body,
+            )
+        except NoteConflictError:
+            # The stored revision differs from the expected revision; the row
+            # was not changed and no private text is echoed.
+            return _error(409, NOTE_UPDATE_CONFLICT_DETAIL)
+        except NoteUsageError:
+            # A differing payload at the maximum revision cannot be
+            # incremented; one fixed 422 without raw text.
+            return _error(422, INVALID_NOTE_REQUEST_DETAIL)
+        except Exception:
+            # Scope, schema, SQLite, commit or stored-row failure: one fixed
+            # 503, never an error string or learner text.
+            return _error(503, NOTE_STORAGE_FAILURE_DETAIL)
+
+        if record is None:
+            # The canonical id is absent; the note was not changed.
+            return _error(404, NOTE_NOT_FOUND_DETAIL)
+
+        # A changed note and an identical-payload no-op are the same 200
         # stored shape; the mutation must never be cached.
         return _ok(_note_payload(record))
 
