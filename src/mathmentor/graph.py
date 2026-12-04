@@ -10,7 +10,8 @@ rejections, so everything below is deliberately strict and explicit.
 * ``load_graph`` combines both and materialises frozen contract objects.
 
 Nothing here ever ``eval``s anything. Data is parsed as JSON; numeric answers
-are parsed through the strict numeric grammar in ``mathmentor.grading``.
+are parsed through the strict numeric grammar in ``mathmentor.grading``, and
+matrix answers through the bounded exact parser in ``mathmentor.matrix_literal``.
 """
 from __future__ import annotations
 
@@ -34,6 +35,11 @@ from .content import ANSWER_INTENT_FOR_FAMILY, SUPPORTED_FAMILIES
 from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR
 from .matrix_entry import MAX_DIMENSION, MIN_DIMENSION
+from .matrix_literal import parse_matrix_literal
+from .matrix_transpose import (
+    MAX_DIMENSION as MATRIX_TRANSPOSE_MAX_DIMENSION,
+    MIN_DIMENSION as MATRIX_TRANSPOSE_MIN_DIMENSION,
+)
 from .place_value import MAX_DIGITS, MIN_DIGITS
 from .grading import parse_numeric
 
@@ -47,8 +53,9 @@ QUESTION_KINDS = (
     "signed_number_order",
     "decimal_place_value",
     "matrix_entry",
+    "matrix_transpose",
 )
-ANSWER_KINDS = ("integer", "fraction", "expression")
+ANSWER_KINDS = ("integer", "fraction", "expression", "matrix")
 SKILL_STATUSES = ("playable", "pending")
 
 T = TypeVar("T")
@@ -255,6 +262,28 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
             min_groups=None,
             max_groups=None,
         )
+    if family == "matrix_transpose":
+        # The declared dimension envelope is fixed: exactly 2..3.
+        _require(
+            min_value == MATRIX_TRANSPOSE_MIN_DIMENSION,
+            f"{field}.min_value (dimension) must be {MATRIX_TRANSPOSE_MIN_DIMENSION}",
+        )
+        _require(
+            max_value == MATRIX_TRANSPOSE_MAX_DIMENSION,
+            f"{field}.max_value (dimension) must be {MATRIX_TRANSPOSE_MAX_DIMENSION}",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family matrix_transpose",
+        )
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
     if family == "equal_groups":
         min_groups = _require_int(min_groups, f"{field}.min_groups")
         max_groups = _require_int(max_groups, f"{field}.max_groups")
@@ -395,6 +424,27 @@ def ans_ok(value: object, kind: str = "integer") -> bool:
             return True
         except Exception:
             return False
+    if kind == "matrix":
+        # Only the bounded exact matrix grammar is accepted; the parser never
+        # evaluates text and raises a fixed, sanitised ValueError. Graph
+        # authoring uses the matrix_transpose family's fixed 2..3 envelope, so
+        # the parser's wider 1..3 grammar is narrowed here for authored keys.
+        if not isinstance(value, str) or not value.strip():
+            return False
+        try:
+            parsed = parse_matrix_literal(value)
+        except ValueError:
+            return False
+        rows = len(parsed)
+        columns = len(parsed[0])
+        return (
+            MATRIX_TRANSPOSE_MIN_DIMENSION
+            <= rows
+            <= MATRIX_TRANSPOSE_MAX_DIMENSION
+            and MATRIX_TRANSPOSE_MIN_DIMENSION
+            <= columns
+            <= MATRIX_TRANSPOSE_MAX_DIMENSION
+        )
     try:
         parse_numeric(value, what="answer.value")
         return True

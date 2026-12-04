@@ -135,7 +135,7 @@
             "skills": [],
             "checkpoints": []
           },
-          "notes": "Partially delivered (honest partial): ONLY the atomic suboutcome out.grade12-ii-1.entry-notation is authored and evidence-backed (selecting an entry by one-based notation in 2-3 x 2-3 real/integer matrices; skill sn.unit-ii.matrix-entry with checkpoint ckpt.matrix-entry). NOT covered: the concept beyond this slice, equality and types of matrices including zero and identity matrix, transpose and symmetric/skew symmetric matrices, addition/multiplication/scalar multiplication and simple properties, non-commutativity and zero-product for 2x2 square matrices, and invertibility with the uniqueness proof of the inverse. Parent status is partial, never verified-playable — a machine reading the parent status must NOT conclude the chapter is covered; extract the delivered suboutcomes (delivered_suboutcome_ids) for the exact scope. The engine's symbolic-equivalence skill is engine-authored expansion practice (degree 2-3), not a Matrices outcome; it is listed separately as not official coverage.",
+          "notes": "Partially delivered (honest partial): ONLY the atomic suboutcomes out.grade12-ii-1.entry-notation (selecting an entry by one-based notation in 2-3 x 2-3 real/integer matrices; skill sn.unit-ii.matrix-entry with checkpoint ckpt.matrix-entry) and out.grade12-ii-1.transpose (swapping rows and columns of 2-3 x 2-3 integer matrices; skill sn.unit-ii.matrix-transpose with checkpoint ckpt.matrix-transpose) are authored and evidence-backed. NOT covered: the concept beyond the entry-notation slice, equality and types of matrices including zero and identity matrix, symmetric and skew symmetric matrices, addition/multiplication/scalar multiplication and simple properties, non-commutativity and zero-product for 2x2 square matrices, and invertibility with the uniqueness proof of the inverse. Parent status is partial, never verified-playable — a machine reading the parent status must NOT conclude the chapter is covered; extract the delivered suboutcomes (delivered_suboutcome_ids) for the exact scope. The engine's symbolic-equivalence skill is engine-authored expansion practice (degree 2-3), not a Matrices outcome; it is listed separately as not official coverage.",
           "suboutcomes": [
             {
               "id": "out.grade12-ii-1.entry-notation",
@@ -187,9 +187,28 @@
               "notes": "No playable engine coverage exists for this atomic suboutcome as of this baseline; none is claimed."
             },
             {
-              "id": "out.grade12-ii-1.transpose-symmetric-skew",
-              "title": "Transpose of a matrix; symmetric and skew symmetric matrices",
-              "official_scope": "Transpose of a matrix; symmetric and skew symmetric matrices",
+              "id": "out.grade12-ii-1.transpose",
+              "title": "Transpose of a matrix",
+              "official_scope": "Transpose of a matrix (row/column swap) in 2-3 x 2-3 integer matrices",
+              "status": "verified-playable",
+              "evidence": {
+                "skills": [
+                  "sn.unit-ii.matrix-transpose"
+                ],
+                "checkpoints": [
+                  "ckpt.matrix-transpose"
+                ]
+              },
+              "source": {
+                "page": 7,
+                "section": "Unit-II: Algebra, 1. Matrices"
+              },
+              "notes": "Exact transpose slice only: swapping rows and columns of 2-3 rows by 2-3 columns integer matrices (exact literal grading, 10-question checkpoint with the transpose family, 2-3 envelope). No symmetric/skew classification, no general matrix types or proof; not a whole-chapter claim."
+            },
+            {
+              "id": "out.grade12-ii-1.symmetric-skew",
+              "title": "Symmetric and skew symmetric matrices",
+              "official_scope": "Symmetric and skew symmetric matrices",
               "status": "pending",
               "evidence": {
                 "skills": [],
@@ -603,12 +622,13 @@
       "out.grade12-ii-2"
     ],
     "full_chapters_covered": 0,
-    "suboutcomes_total": 15,
-    "suboutcomes_verified": 2,
+    "suboutcomes_total": 16,
+    "suboutcomes_verified": 3,
     "suboutcomes_pending": 13,
     "suboutcomes_other_status": 0,
     "delivered_suboutcome_ids": [
       "out.grade12-ii-1.entry-notation",
+      "out.grade12-ii-1.transpose",
       "out.grade12-ii-2.det-2x2"
     ],
     "pending_suboutcome_ids": [
@@ -617,7 +637,7 @@
       "out.grade12-ii-1.invertibility-uniqueness",
       "out.grade12-ii-1.noncommutativity-zero-product",
       "out.grade12-ii-1.operations-properties",
-      "out.grade12-ii-1.transpose-symmetric-skew",
+      "out.grade12-ii-1.symmetric-skew",
       "out.grade12-ii-2.adjoint-inverse",
       "out.grade12-ii-2.area-of-triangle",
       "out.grade12-ii-2.co-factors",
@@ -630,7 +650,7 @@
   "notes": [
     "Official Grade XII section: COURSE STRUCTURE CLASS - XII (2026-27), units I-VI with marks 08/10/35/14/05/08 (Total 80; Internal Assessment 20). One Paper, 3 hours.",
     "Official PDF defines no per-grade learner outcomes or per-outcome identifiers; the outcomes in this manifest are the official unit/topic sections transcribed verbatim as units of coverage. No outcome names are invented.",
-    "Exactly two official Grade XII outcomes are partially delivered: out.grade12-ii-1 (Matrices) is status partial, with ONLY the atomic suboutcome out.grade12-ii-1.entry-notation verified-playable (skill sn.unit-ii.matrix-entry, checkpoint ckpt.matrix-entry), and out.grade12-ii-2 (Determinants) is status partial, with ONLY the atomic suboutcome out.grade12-ii-2.det-2x2 verified-playable (skill sn.unit-ii.determinant-2x2, checkpoint ckpt.determinant-2x2). Zero official Grade XII outcomes are fully verified-playable today — zero full Grade XII chapters are implemented. Entry selection by one-based notation in 2-3 x 2-3 real/integer matrices is covered ONLY; the rest of the Matrices clause list (the concept beyond this slice, equality and types of matrices including zero and identity matrix, transpose and symmetric/skew symmetric matrices, addition/multiplication/scalar multiplication and simple properties, non-commutativity and zero-product for 2x2 square matrices, invertibility with the uniqueness proof of the inverse) is pending, and the 2x2 determinant is covered ONLY; 3x3 matrices, minors, co-factors, the area-of-a-triangle application, adjoint/inverse, and systems of linear equations are pending. The three engine-authored beginner skills (sn.counting, sn.equal_groups, sn.unit-ii.symbolic-equivalence) carry source: null and are recorded in related_engine_authored_skills — never as official coverage.",
+    "Exactly two official Grade XII outcomes are partially delivered: out.grade12-ii-1 (Matrices) is status partial, with ONLY the atomic suboutcomes out.grade12-ii-1.entry-notation (skill sn.unit-ii.matrix-entry, checkpoint ckpt.matrix-entry) and out.grade12-ii-1.transpose (skill sn.unit-ii.matrix-transpose, checkpoint ckpt.matrix-transpose) verified-playable, and out.grade12-ii-2 (Determinants) is status partial, with ONLY the atomic suboutcome out.grade12-ii-2.det-2x2 verified-playable (skill sn.unit-ii.determinant-2x2, checkpoint ckpt.determinant-2x2). Zero official Grade XII outcomes are fully verified-playable today — zero full Grade XII chapters are implemented. Entry selection by one-based notation in 2-3 x 2-3 real/integer matrices and the transpose (row/column swap of 2-3 x 2-3 integer matrices) are covered ONLY; the rest of the Matrices clause list (the concept beyond this slice, equality and types of matrices including zero and identity matrix, symmetric and skew symmetric matrices, addition/multiplication/scalar multiplication and simple properties, non-commutativity and zero-product for 2x2 square matrices, invertibility with the uniqueness proof of the inverse) is pending, and the 2x2 determinant is covered ONLY; 3x3 matrices, minors, co-factors, the area-of-a-triangle application, adjoint/inverse, and systems of linear equations are pending. The three engine-authored beginner skills (sn.counting, sn.equal_groups, sn.unit-ii.symbolic-equivalence) carry source: null and are recorded in related_engine_authored_skills — never as official coverage.",
     "The official PDF lists no formative-only or NCERT-lab items for Class XII (the formative-only list in the source PDF is for Class XI). Nothing about Class XII is invented here.",
     "Question typology: Remembering & Understanding 44 (55%), Applying 20 (25%), Analysing & Evaluating & Creating 16 (20%); Total 80 (100%)."
   ]

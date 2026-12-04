@@ -10,13 +10,15 @@ the honest pending/partial/verified-playable semantics:
 * pending outcomes must carry empty evidence — no invented coverage;
 * no official Grade XII outcome is fully verified today. Two outcomes are
   **partial** and none is fully verified:
-  - out.grade12-ii-1 (Matrices): only the atomic entry-notation suboutcome
-    (out.grade12-ii-1.entry-notation) is verified-playable, delivered by
-    sn.unit-ii.matrix-entry — never wider matrix coverage. Every other
-    atomic suboutcome (the concept beyond this slice, equality and types
-    incl. zero/identity, transpose/symmetric/skew, addition/multiplication/
-    scalar multiplication and simple properties, non-commutativity and
-    zero-product, invertibility with the uniqueness proof) is pending;
+  - out.grade12-ii-1 (Matrices): only the atomic entry-notation and
+    transpose suboutcomes (out.grade12-ii-1.entry-notation delivered by
+    sn.unit-ii.matrix-entry and out.grade12-ii-1.transpose delivered by
+    sn.unit-ii.matrix-transpose) are verified-playable — never wider matrix
+    coverage. Every other atomic suboutcome (the concept beyond this slice,
+    equality and types incl. zero/identity, symmetric/skew,
+    addition/multiplication/scalar multiplication and simple properties,
+    non-commutativity and zero-product, invertibility with the uniqueness
+    proof) is pending;
   - out.grade12-ii-2 (Determinants): only the atomic 2x2 determinant
     suboutcome (out.grade12-ii-2.det-2x2) is verified-playable, delivered
     by sn.unit-ii.determinant-2x2 — never wider matrix coverage. Every
@@ -57,11 +59,15 @@ MATRICES_OUTCOME_ID = "out.grade12-ii-1"
 MATRIX_ENTRY_SUB_ID = "out.grade12-ii-1.entry-notation"
 MATRIX_ENTRY_SKILL_ID = "sn.unit-ii.matrix-entry"
 MATRIX_ENTRY_CHECKPOINT_ID = "ckpt.matrix-entry"
+MATRIX_TRANSPOSE_SUB_ID = "out.grade12-ii-1.transpose"
+MATRIX_TRANSPOSE_SKILL_ID = "sn.unit-ii.matrix-transpose"
+MATRIX_TRANSPOSE_CHECKPOINT_ID = "ckpt.matrix-transpose"
 EXPECTED_MATRICES_SUB_IDS = [
     "out.grade12-ii-1.entry-notation",
     "out.grade12-ii-1.concept-order",
     "out.grade12-ii-1.equality-types",
-    "out.grade12-ii-1.transpose-symmetric-skew",
+    "out.grade12-ii-1.transpose",
+    "out.grade12-ii-1.symmetric-skew",
     "out.grade12-ii-1.operations-properties",
     "out.grade12-ii-1.noncommutativity-zero-product",
     "out.grade12-ii-1.invertibility-uniqueness",
@@ -568,8 +574,8 @@ def test_summary_block_matches_computed_truth():
     assert stored["fully_covered_outcome_ids"] == []
     assert stored["outcomes_verified"] == 0
     # delivered atomic suboutcomes reveal the exact scope
-    assert stored["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, DETERMINANT_2X2_SUB_ID]
-    assert stored["suboutcomes_verified"] == 2
+    assert stored["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, MATRIX_TRANSPOSE_SUB_ID, DETERMINANT_2X2_SUB_ID]
+    assert stored["suboutcomes_verified"] == 3
     assert stored["suboutcomes_pending"] == 13
     assert stored["partially_covered_outcome_ids"] == [MATRICES_OUTCOME_ID, DETERMINANTS_OUTCOME_ID]
 
@@ -586,9 +592,9 @@ def test_machine_read_parent_status_cannot_imply_full_chapter():
     assert summary["fully_covered_outcome_ids"] == []
     assert summary["outcomes_partial"] == 2
     assert summary["outcomes_verified"] == 0
-    # delivered suboutcomes are the entry-notation slice and the 2x2
-    # determinant only — no wider claim
-    assert summary["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, DETERMINANT_2X2_SUB_ID]
+    # delivered suboutcomes are the entry-notation and transpose slices and
+    # the 2x2 determinant only — no wider claim
+    assert summary["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, MATRIX_TRANSPOSE_SUB_ID, DETERMINANT_2X2_SUB_ID]
     # pending suboutcomes list the remaining syllabus content
     assert len(summary["pending_suboutcome_ids"]) == 13
 
@@ -676,25 +682,27 @@ def test_manifest_consistency_checker_returns_zero_issues_on_clean_manifest():
 
 def test_matrices_parent_outcome_is_partial_not_verified():
     """Machine reading of the parent status must NOT imply whole-chapter
-    coverage. The Matrices outcome is partial: the entry-notation atomic
-    suboutcome is delivered, everything else is pending."""
+    coverage. The Matrices outcome is partial: the entry-notation and
+    transpose atomic suboutcomes are delivered, everything else is pending."""
     m = _load_manifest()
     parent = _outcome_by_id(m, MATRICES_OUTCOME_ID)
     assert parent["status"] == "partial", (
         f"Matrices outcome must be partial, not {parent['status']!r}"
     )
     assert parent["status"] != "verified-playable"
-    # parent-level evidence is empty — delivery is carried by the suboutcome
+    # parent-level evidence is empty — delivery is carried by the suboutcomes
     assert parent["evidence"]["skills"] == []
     assert parent["evidence"]["checkpoints"] == []
-    # parent notes must not claim anything beyond the entry-notation slice
+    # parent notes must not claim anything beyond the entry-notation and
+    # transpose slices
     assert "entry-notation" in parent["notes"]
+    assert "transpose" in parent["notes"]
     assert "not covered" in parent["notes"].lower()
 
 
 def test_matrix_entry_suboutcomes_exact_scope():
-    """Only the exact entry-notation slice is delivered. The remaining
-    syllabus content is pending, atomic, and evidence-free."""
+    """Only the exact entry-notation and transpose slices are delivered.
+    The remaining syllabus content is pending, atomic, and evidence-free."""
     m = _load_manifest()
     parent = _outcome_by_id(m, MATRICES_OUTCOME_ID)
     subs = parent["suboutcomes"]
@@ -702,13 +710,19 @@ def test_matrix_entry_suboutcomes_exact_scope():
 
     by_id = {s["id"]: s for s in subs}
 
-    delivered = by_id[MATRIX_ENTRY_SUB_ID]
-    assert delivered["status"] == "verified-playable"
-    assert delivered["evidence"]["skills"] == [MATRIX_ENTRY_SKILL_ID]
-    assert delivered["evidence"]["checkpoints"] == [MATRIX_ENTRY_CHECKPOINT_ID]
+    entry = by_id[MATRIX_ENTRY_SUB_ID]
+    assert entry["status"] == "verified-playable"
+    assert entry["evidence"]["skills"] == [MATRIX_ENTRY_SKILL_ID]
+    assert entry["evidence"]["checkpoints"] == [MATRIX_ENTRY_CHECKPOINT_ID]
 
+    transpose = by_id[MATRIX_TRANSPOSE_SUB_ID]
+    assert transpose["status"] == "verified-playable"
+    assert transpose["evidence"]["skills"] == [MATRIX_TRANSPOSE_SKILL_ID]
+    assert transpose["evidence"]["checkpoints"] == [MATRIX_TRANSPOSE_CHECKPOINT_ID]
+
+    delivered_ids = {MATRIX_ENTRY_SUB_ID, MATRIX_TRANSPOSE_SUB_ID}
     for sid, s in by_id.items():
-        if sid == MATRIX_ENTRY_SUB_ID:
+        if sid in delivered_ids:
             continue
         assert s["status"] == "pending", f"suboutcome {sid!r} must be pending"
         assert s["evidence"]["skills"] == []

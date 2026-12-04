@@ -98,12 +98,12 @@ def test_base_graph_loads_and_validates():
     assert set(graph.checkpoints) == {"ckpt.counting", "ckpt.equal_groups"}
 
 
-def test_actual_default_graph_is_version_6():
-    """The actual public graph (not the synthetic fixture) must load as v6."""
+def test_actual_default_graph_is_version_7():
+    """The actual public graph (not the synthetic fixture) must load as v7."""
     from mathmentor.manifest import load_default_graph
 
     graph = load_default_graph()
-    assert graph.version == 6
+    assert graph.version == 7
 
 
 def test_duplicate_skill_id_rejected():

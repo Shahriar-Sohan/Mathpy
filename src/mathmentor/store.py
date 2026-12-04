@@ -38,7 +38,7 @@ from . import checkpoints as cp
 from . import remediation
 from .contracts import AnswerSpec, CurriculumGraph, SkillNode
 from .content import ANSWER_INTENT_FOR_FAMILY, attach_skill, generate_question
-from .grading import grade_answer_spec
+from .grading import format_parsed_answer, grade_answer_spec
 from .manifest import load_default_graph
 from .diagnostic import (
     DIAGNOSTIC_KINDS,
@@ -624,7 +624,7 @@ class Store:
                     "  graded = ?, message = ?, updated_at = ?, submitted_at = ?"
                     "  WHERE id = ? AND status = 'in_progress'",
                     (
-                        str(result.parsed) if result.parsed is not None else None,
+                        format_parsed_answer(result),
                         1 if result.correct else 0,
                         verified,
                         graded,
@@ -831,7 +831,7 @@ class Store:
                     "  graded = ?, message = ?, updated_at = ?, submitted_at = ?"
                     "  WHERE id = ? AND status = 'in_progress'",
                     (
-                        str(result.parsed) if result.parsed is not None else None,
+                        format_parsed_answer(result),
                         1 if result.correct else 0,
                         verified,
                         graded,
@@ -1502,7 +1502,7 @@ class Store:
                     1 if result.correct else 0,
                     graded,
                     verified,
-                    str(result.parsed) if result.parsed is not None else None,
+                    format_parsed_answer(result),
                     result.message,
                     now,
                     row["id"],

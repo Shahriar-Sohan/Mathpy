@@ -12,10 +12,11 @@ Contract invariants documented here:
 * A skill is either ``playable`` (has an exercise spec and a checkpoint) or
   ``pending`` (explicitly incomplete CBSE/syllabus coverage; carries no spec
   and no checkpoint).
-* An answer is a *constrained* exact literal (``integer`` or ``fraction``),
-  never arbitrary code.
-* Grading is deterministic exact arithmetic on ``Fraction`` — no float, no
-  ``eval``, no network.
+* An answer is a *constrained* exact literal (``integer``, ``fraction``,
+  ``expression``, or bounded ``matrix``), never arbitrary code.
+* Grading is deterministic and exact: ``Fraction`` arithmetic for numeric
+  and matrix answers, bounded symbolic comparison for expressions — no
+  float, no ``eval``, no network.
 """
 from __future__ import annotations
 
@@ -100,17 +101,22 @@ class AnswerSpec:
     """Constrained exact answer key.
 
     ``kind`` is one of "integer" | "fraction" (a strict numeric literal:
-    digits, digits.digits, or digits/digits) or "expression" (a one-variable
+    digits, digits.digits, or digits/digits), "expression" (a one-variable
     rational polynomial literal over ``x``, validated by the bounded exact
-    symbolic engine).
+    symbolic engine), or "matrix" (a bounded exact matrix literal of 1..3
+    rows and columns with exact rational cells; the shared grader compares
+    cells in their original row and column positions). The "matrix" kind is
+    accepted by :func:`mathmentor.grading.grade_answer_spec`; curriculum
+    graph authoring does not accept it yet.
 
     ``intent`` is an optional, explicit answer-form intent. ``None`` is the
     generic equivalence contract (any equivalent form). ``"expanded"`` is
     the authored prompt-scoped intent: the answer must be fully expanded
-    (a sum of monomial terms). Only "expression" answers carry an intent.
+    (a sum of monomial terms). Only "expression" answers carry an intent;
+    constructing any other kind with an intent raises ``ValueError``.
     """
-    kind: str   # "integer" | "fraction" | "expression"
-    value: str  # strict literal: digits, or digits/digits, or d.dd, or an expression
+    kind: str   # "integer" | "fraction" | "expression" | "matrix"
+    value: str  # strict literal for the kind: numeric, expression, or matrix literal
     intent: Optional[str] = None  # None | EXPANDED_INTENT
 
     def __post_init__(self):

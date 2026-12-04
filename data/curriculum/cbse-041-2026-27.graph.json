@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -187,6 +187,29 @@
         "profile": "cbse-041-2026-27-grade12",
         "year": 2026,
         "section": "Class XII - Unit II (Algebra): 1. Matrices (entry notation)",
+        "page": "7",
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-ii.matrix-transpose",
+      "title": "Transposing a matrix",
+      "strand": "unit-ii",
+      "prerequisites": [
+        "sn.unit-ii.matrix-entry"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "matrix_transpose",
+        "context": "matrix transpose",
+        "min_value": 2,
+        "max_value": 3
+      },
+      "source": {
+        "profile": "cbse-041-2026-27-grade12",
+        "year": 2026,
+        "section": "Class XII - Unit II (Algebra): 1. Matrices (transpose)",
         "page": "7",
         "formative_only": false,
         "required": true
@@ -1305,6 +1328,116 @@
         "value": "-3"
       },
       "seed": 10
+    },
+    {
+      "id": "q.matrix_transpose.1",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 2 rows and 2 columns. Row 1: 0, -2. Row 2: 8, -3. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "0, 8; -2, -3"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.matrix_transpose.2",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: 0, -9, -1. Row 2: 2, -6, -3. Row 3: 5, -5, -2. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "0, 2, 5; -9, -6, -5; -1, -3, -2"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.matrix_transpose.3",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 2 rows and 2 columns. Row 1: 0, 3. Row 2: -6, -6. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "0, -6; 3, -6"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.matrix_transpose.4",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: 8, 8, -8. Row 2: 1, -4, 8. Row 3: 3, -7, 0. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "8, 1, 3; 8, -4, -7; -8, 8, 0"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.matrix_transpose.5",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: -7, 8, 0. Row 2: -6, -8, 9. Row 3: 6, -8, 0. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "-7, -6, 6; 8, -8, -8; 0, 9, 0"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.matrix_transpose.6",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: 6, 0, 4. Row 2: 7, 5, -3. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "6, 7; 0, 5; 4, -3"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.matrix_transpose.7",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 3 rows and 2 columns. Row 1: 0, -4. Row 2: -2, 4. Row 3: -1, -9. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "0, -2, -1; -4, 4, -9"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.matrix_transpose.8",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 2 rows and 2 columns. Row 1: -1, 6. Row 2: 5, 0. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "-1, 5; 6, 0"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.matrix_transpose.9",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: 0, -2, -3. Row 2: 2, -6, -1. Row 3: 7, -8, -6. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "0, 2, 7; -2, -6, -8; -3, -1, -6"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.matrix_transpose.10",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "kind": "matrix_transpose",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: -4, 0, -6. Row 2: 8, -8, -9. What is its transpose? Write the transpose with a comma between columns, a semicolon between rows, and no brackets.",
+      "answer": {
+        "kind": "matrix",
+        "value": "-4, 8; 0, -8; -6, -9"
+      },
+      "seed": 10
     }
   ],
   "checkpoints": [
@@ -1466,6 +1599,24 @@
         "q.matrix_entry.8",
         "q.matrix_entry.9",
         "q.matrix_entry.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.matrix-transpose",
+      "skill_id": "sn.unit-ii.matrix-transpose",
+      "question_ids": [
+        "q.matrix_transpose.1",
+        "q.matrix_transpose.2",
+        "q.matrix_transpose.3",
+        "q.matrix_transpose.4",
+        "q.matrix_transpose.5",
+        "q.matrix_transpose.6",
+        "q.matrix_transpose.7",
+        "q.matrix_transpose.8",
+        "q.matrix_transpose.9",
+        "q.matrix_transpose.10"
       ],
       "min_correct": 8,
       "total": 10

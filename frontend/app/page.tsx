@@ -5,6 +5,7 @@ import DecimalGrid from '../components/DecimalGrid';
 import DiagnosticCard from '../components/DiagnosticCard';
 import FractionStrip from '../components/FractionStrip';
 import MatrixEntryTable, { isBoundValidMatrixEntryTable } from '../components/MatrixEntryTable';
+import MatrixTransposeVisual, { isBoundValidTransposeVisual } from '../components/MatrixTransposeVisual';
 import PlaceValueTable from '../components/PlaceValueTable';
 import SignedNumberLine from '../components/SignedNumberLine';
 import StudySessionCard from '../components/StudySessionCard';
@@ -147,12 +148,16 @@ function skillTitle(state: StateResponse | null, id: string): string {
 }
 
 // The symbolic family takes expressions, not bare numbers — use a text input.
+// Matrix answers need commas, semicolons and signs, so they also use a text
+// input (a numeric keyboard can hide the required punctuation on phones).
 function answerInputMode(family: string | null | undefined): 'text' | 'numeric' {
-  return family === 'symbolic_equivalence' ? 'text' : 'numeric';
+  return family === 'symbolic_equivalence' || family === 'matrix_transpose' ? 'text' : 'numeric';
 }
 
 function answerPlaceholder(family: string | null | undefined): string {
-  return family === 'symbolic_equivalence' ? 'Type your expression…' : 'Type your answer…';
+  if (family === 'symbolic_equivalence') return 'Type your expression…';
+  if (family === 'matrix_transpose') return 'Separate rows with semicolons…';
+  return 'Type your answer…';
 }
 
 // Skills with an editable Python lab (PYLAB-01). The lab page is served by the
@@ -695,6 +700,7 @@ export default function Page() {
     const numberLine = lesson && isBoundValidNumberLine(lesson.number_line) ? lesson.number_line : null;
     const decimalGrid = lesson && isBoundValidDecimalGrid(lesson.decimal_grid) ? lesson.decimal_grid : null;
     const matrixTable = lesson && isBoundValidMatrixEntryTable(lesson.matrix_table) ? lesson.matrix_table : null;
+    const transposeVisual = lesson && isBoundValidTransposeVisual(lesson.transpose_visual) ? lesson.transpose_visual : null;
     return (
       <div className="lesson">
         <button className="btn btn-ghost btn-sm" onClick={() => setView({ name: 'today' })}>← Today</button>
@@ -726,6 +732,13 @@ export default function Page() {
                   entries={matrixTable.entries}
                   targetRow={matrixTable.target_row}
                   targetColumn={matrixTable.target_column}
+                />
+              </div>
+            ) : transposeVisual ? (
+              <div style={{ width: '100%', maxWidth: 680, minWidth: 0 }}>
+                <MatrixTransposeVisual
+                  original={transposeVisual.original}
+                  transposed={transposeVisual.transposed}
                 />
               </div>
             ) : (

@@ -1,22 +1,29 @@
 """Constrained exact grading.
 
-Deterministic, exact-arithmetic grading. Two graders share one
+Deterministic, exact-arithmetic grading. Three graders share one
 ``grade_answer_spec`` dispatch: strict numeric grading for "integer"/"fraction"
-answer kinds (never ``eval``/``float``/``__import__``) and bounded one-variable
+answer kinds (never ``eval``/``float``/``__import__``), bounded one-variable
 rational polynomial grading for the "expression" answer kind (backed by
-``symbolic``).
+``symbolic``), and bounded exact matrix grading for the "matrix" answer kind
+(backed by ``matrix_grading``).
 
 Rules:
 * Input is parsed with a strict grammar — never ``eval``, never ``float``,
   never ``__import__``, never ``os.system``.
-* The grammar is: ``[-]digits``, ``[-]digits.digits``, or ``[-]digits/digits``.
-* Answers are compared as exact ``Fraction`` values. With an optional exact
-  ``tolerance`` (also a strict literal), comparison is ``abs(a-b) <= tol``.
-* Over-long inputs (>64 chars) are rejected before parsing.
+* The numeric grammar is: ``[-]digits``, ``[-]digits.digits``, or
+  ``[-]digits/digits``. Expressions and matrices use their own bounded
+  grammars (``symbolic`` and ``matrix_literal`` respectively).
+* Answers are compared exactly. Numeric values use ``Fraction`` (with an
+  optional exact ``tolerance``: ``abs(a-b) <= tol``); expressions compare
+  algebraically; matrix cells compare as exact ``Fraction`` values in their
+  original row and column positions.
+* Numeric inputs over 64 chars are rejected before parsing; the expression
+  and matrix grammars enforce their own bounds.
 * This module never raises for user input — an unparseable answer is a
-  structured ``GradingResult(correct=False, ...)``. Expected-value
-  misconfiguration (an invalid expected literal in a graph) raises
-  ``ValueError`` at build time instead of degrading at grading time.
+  structured result (``GradingResult``, ``ExpressionResult`` or
+  ``MatrixGradingResult``). Expected-value misconfiguration (an invalid
+  expected literal in a graph) raises ``ValueError`` at grading time
+  instead of degrading into a learner verdict.
 """
 from __future__ import annotations
 
@@ -25,6 +32,7 @@ from fractions import Fraction
 from typing import Optional, Union
 
 from .contracts import EXPANDED_INTENT, AnswerSpec, ExpressionResult, GradingResult
+from .matrix_grading import MatrixGradingResult, grade_matrix
 from .symbolic import compare_expressions, compare_expanded_expressions
 
 _MAX_INPUT_CHARS = 64
@@ -156,13 +164,60 @@ def grade_expression(
     )
 
 
-def grade_answer_spec(question_answer: AnswerSpec, raw: str) -> Union[GradingResult, ExpressionResult]:
-    """Convenience wrapper: grade against an authored ``AnswerSpec``."""
+def grade_answer_spec(
+    question_answer: AnswerSpec, raw: str
+) -> Union[GradingResult, ExpressionResult, MatrixGradingResult]:
+    """Grade ``raw`` against an authored ``AnswerSpec`` via explicit dispatch.
+
+    Dispatch is by answer kind; nothing falls through to a different grader:
+
+    * ``"expression"`` delegates to :func:`grade_expression` and returns an
+      :class:`ExpressionResult` (generic equivalence, or the authored
+      ``"expanded"`` intent).
+    * ``"matrix"`` delegates to
+      :func:`mathmentor.matrix_grading.grade_matrix` and returns a
+      :class:`MatrixGradingResult`: cells must match exactly in their
+      original row and column positions, so a transposed, reshaped or
+      near-miss matrix is ``"incorrect"``. Malformed learner text is
+      ``"unverified"`` and never raises; an invalid authored matrix value
+      raises a sanitised ``ValueError``.
+    * ``"integer"`` / ``"fraction"`` delegate to :func:`grade_numeric` and
+      return a :class:`GradingResult`.
+
+    Any other kind raises ``ValueError``. ``AnswerSpec`` itself still
+    rejects an intent on any non-expression kind.
+    """
     if question_answer.kind == "expression":
         return grade_expression(question_answer.value, raw, intent=question_answer.intent)
+    if question_answer.kind == "matrix":
+        return grade_matrix(raw, question_answer.value)
     if question_answer.kind not in ("integer", "fraction"):
         raise ValueError(f"unsupported answer kind {question_answer.kind!r}")
     return grade_numeric(raw, question_answer.value)
+
+
+def format_parsed_answer(
+    result: Union[GradingResult, ExpressionResult, MatrixGradingResult],
+) -> Optional[str]:
+    """Serialize a grading result's parsed answer for persistence.
+
+    Returns ``None`` exactly when the result is unverified (``result.parsed
+    is None``) — the same signal the public ``graded``/``verified`` flags
+    derive from. Numeric and expression results keep the previous persisted
+    form, ``str(result.parsed)``. A matrix result is serialized as a
+    canonical matrix literal with exact ``str(Fraction)`` cells, ``, ``
+    between columns and ``; `` between rows, so it parses again through
+    :func:`mathmentor.matrix_literal.parse_matrix_literal`.
+    """
+    if isinstance(result, MatrixGradingResult):
+        matrix = result.parsed
+        if matrix is None:
+            return None
+        return "; ".join(", ".join(str(cell) for cell in row) for row in matrix)
+    parsed = result.parsed
+    if parsed is None:
+        return None
+    return str(parsed)
 
 
 # Exposed for tests/callers that want the shared grammar without a result.
