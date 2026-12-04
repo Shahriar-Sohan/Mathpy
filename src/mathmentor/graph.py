@@ -44,6 +44,7 @@ QUESTION_KINDS = (
     "fraction_parts",
     "place_value",
     "signed_number_order",
+    "decimal_place_value",
 )
 ANSWER_KINDS = ("integer", "fraction", "expression")
 SKILL_STATUSES = ("playable", "pending")
@@ -199,6 +200,28 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
         _require(
             min_groups is None and max_groups is None,
             f"{field} must not carry min_groups/max_groups for family signed_number_order",
+        )
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
+    if family == "decimal_place_value":
+        # The declared denominator envelope is fixed: exactly 10..100.
+        _require(
+            min_value == 10,
+            f"{field}.min_value (denominator) must be 10",
+        )
+        _require(
+            max_value == 100,
+            f"{field}.max_value (denominator) must be 100",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family decimal_place_value",
         )
         return ExerciseSpec(
             family=family,

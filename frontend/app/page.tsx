@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import DecimalGrid from '../components/DecimalGrid';
 import DiagnosticCard from '../components/DiagnosticCard';
 import FractionStrip from '../components/FractionStrip';
 import PlaceValueTable from '../components/PlaceValueTable';
@@ -112,6 +113,32 @@ function isBoundValidNumberLine(line: unknown): line is BoundValidNumberLine {
     first >= minimum && first <= maximum &&
     second >= minimum && second <= maximum
   );
+}
+
+type BoundValidDecimalGrid = {
+  numerator: number;
+  denominator: number;
+};
+
+// The decimal grid is shown only when the authored metadata is present and
+// bound-valid: a whole-number fraction whose denominator is exactly 10 or
+// exactly 100, with 1 <= numerator <= denominator - 1. The metadata is
+// treated as unknown until every field is checked, so malformed or
+// out-of-range JSON falls back to the lesson's original visual text instead
+// of mounting a misleading chart.
+function isBoundValidDecimalGrid(grid: unknown): grid is BoundValidDecimalGrid {
+  if (!grid || typeof grid !== 'object') return false;
+  const { numerator, denominator } = grid as {
+    numerator?: unknown;
+    denominator?: unknown;
+  };
+  if (
+    typeof denominator !== 'number' || (denominator !== 10 && denominator !== 100) ||
+    typeof numerator !== 'number' || !Number.isFinite(numerator) || !Number.isInteger(numerator)
+  ) {
+    return false;
+  }
+  return numerator >= 1 && numerator < denominator;
 }
 
 function skillTitle(state: StateResponse | null, id: string): string {
@@ -665,6 +692,7 @@ export default function Page() {
     const lesson = sk.lesson;
     const worked = sk.worked_example;
     const numberLine = lesson && isBoundValidNumberLine(lesson.number_line) ? lesson.number_line : null;
+    const decimalGrid = lesson && isBoundValidDecimalGrid(lesson.decimal_grid) ? lesson.decimal_grid : null;
     return (
       <div className="lesson">
         <button className="btn btn-ghost btn-sm" onClick={() => setView({ name: 'today' })}>← Today</button>
@@ -685,6 +713,10 @@ export default function Page() {
                   maximum={numberLine.maximum}
                   points={numberLine.points}
                 />
+              </div>
+            ) : decimalGrid ? (
+              <div style={{ width: '100%', maxWidth: 300 }}>
+                <DecimalGrid numerator={decimalGrid.numerator} denominator={decimalGrid.denominator} />
               </div>
             ) : (
               <span className="visual">{lesson.visual}</span>

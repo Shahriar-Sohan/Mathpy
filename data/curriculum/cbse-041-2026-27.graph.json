@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -111,6 +111,22 @@
         "context": "signed number line",
         "min_value": 1,
         "max_value": 20
+      },
+      "source": null
+    },
+    {
+      "id": "sn.decimal_place_value",
+      "title": "Tenths and hundredths",
+      "strand": "number-foundations",
+      "prerequisites": [
+        "sn.signed_number_order"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "decimal_place_value",
+        "context": "tenths and hundredths",
+        "min_value": 10,
+        "max_value": 100
       },
       "source": null
     },
@@ -1046,6 +1062,116 @@
         "value": "-3"
       },
       "seed": 44
+    },
+    {
+      "id": "q.decimal_place_value.2",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 5/10 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.5"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.decimal_place_value.5",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 3/10 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.3"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.decimal_place_value.17",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 7/10 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.7"
+      },
+      "seed": 17
+    },
+    {
+      "id": "q.decimal_place_value.22",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 64/100 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.64"
+      },
+      "seed": 22
+    },
+    {
+      "id": "q.decimal_place_value.23",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 9/10 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.9"
+      },
+      "seed": 23
+    },
+    {
+      "id": "q.decimal_place_value.31",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 30/100 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.30"
+      },
+      "seed": 31
+    },
+    {
+      "id": "q.decimal_place_value.36",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 5/100 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.05"
+      },
+      "seed": 36
+    },
+    {
+      "id": "q.decimal_place_value.47",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 8/100 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.08"
+      },
+      "seed": 47
+    },
+    {
+      "id": "q.decimal_place_value.51",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 6/10 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.6"
+      },
+      "seed": 51
+    },
+    {
+      "id": "q.decimal_place_value.86",
+      "skill_id": "sn.decimal_place_value",
+      "kind": "decimal_place_value",
+      "prompt": "Convert the fraction 50/100 to a decimal. Give the exact decimal. An equivalent exact fraction is also accepted, because the grader compares exact rational values.",
+      "answer": {
+        "kind": "fraction",
+        "value": "0.50"
+      },
+      "seed": 86
     }
   ],
   "checkpoints": [
@@ -1171,6 +1297,24 @@
         "q.signed_number_order.29",
         "q.signed_number_order.37",
         "q.signed_number_order.44"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.decimal_place_value",
+      "skill_id": "sn.decimal_place_value",
+      "question_ids": [
+        "q.decimal_place_value.2",
+        "q.decimal_place_value.5",
+        "q.decimal_place_value.17",
+        "q.decimal_place_value.22",
+        "q.decimal_place_value.23",
+        "q.decimal_place_value.31",
+        "q.decimal_place_value.36",
+        "q.decimal_place_value.47",
+        "q.decimal_place_value.51",
+        "q.decimal_place_value.86"
       ],
       "min_correct": 8,
       "total": 10

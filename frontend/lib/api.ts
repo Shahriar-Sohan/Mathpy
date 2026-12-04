@@ -46,7 +46,7 @@ export interface SkillView {
 }
 
 export interface SkillDetail extends SkillView {
-  lesson: { title: string; visual: string; steps: string[]; why: string; fraction_strip?: { numerator: number; denominator: number }; number_line?: { minimum: number; maximum: number; points: number[] }; place_value_table?: { number: number; highlight_place: 'ones' | 'tens' | 'hundreds' | 'thousands' } } | null;
+  lesson: { title: string; visual: string; steps: string[]; why: string; fraction_strip?: { numerator: number; denominator: number }; number_line?: { minimum: number; maximum: number; points: number[] }; place_value_table?: { number: number; highlight_place: 'ones' | 'tens' | 'hundreds' | 'thousands' }; decimal_grid?: { numerator: number; denominator: number } } | null;
   worked_example: { title: string; prompt: string; steps: string[]; answer: string } | null;
 }
 

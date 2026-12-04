@@ -32,6 +32,11 @@ from .signed_number_order_lesson import (
     SIGNED_NUMBER_ORDER_LESSON,
     SIGNED_NUMBER_ORDER_WORKED_EXAMPLE,
 )
+from .decimal_place_value_lesson import (
+    DECIMAL_PLACE_VALUE_HINTS,
+    DECIMAL_PLACE_VALUE_LESSON,
+    DECIMAL_PLACE_VALUE_WORKED_EXAMPLE,
+)
 from .python_lab import LABS, get_lab, trace_program
 
 from .diagnostic import (
@@ -151,6 +156,7 @@ LESSONS: Dict[str, Dict[str, Any]] = {
     },
     "sn.place_value": PLACE_VALUE_LESSON,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_LESSON,
+    "sn.decimal_place_value": DECIMAL_PLACE_VALUE_LESSON,
 }
 
 WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
@@ -208,6 +214,7 @@ WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
     },
     "sn.place_value": PLACE_VALUE_WORKED_EXAMPLE,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_WORKED_EXAMPLE,
+    "sn.decimal_place_value": DECIMAL_PLACE_VALUE_WORKED_EXAMPLE,
 }
 
 HINTS: Dict[str, List[str]] = {
@@ -238,6 +245,7 @@ HINTS: Dict[str, List[str]] = {
     ],
     "sn.place_value": PLACE_VALUE_HINTS,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_HINTS,
+    "sn.decimal_place_value": DECIMAL_PLACE_VALUE_HINTS,
 }
 
 

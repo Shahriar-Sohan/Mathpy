@@ -121,8 +121,8 @@ def test_default_graph_loads_and_reports_real_coverage():
     report = coverage_report(graph)
     # The data file must be playable for counting/equal groups/symbolic equivalence/determinant 2x2/fraction parts/place value/signed number order
     # and partial for the rest.
-    assert report.total_skills == 14
-    assert report.playable_skills == 7
+    assert report.total_skills == 15
+    assert report.playable_skills == 8
     assert report.pending_skills == 7
     assert "sn.counting" in report.playable_skill_ids
     assert "sn.equal_groups" in report.playable_skill_ids
