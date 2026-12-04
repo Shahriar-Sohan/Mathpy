@@ -74,10 +74,79 @@ $FrontendPort = Resolve-Port -Requested $FrontendPort -Role 'Frontend'
 $BackendPort = Resolve-Port -Requested $BackendPort -Role 'Backend'
 $FrontendOrigin = "http://127.0.0.1:$FrontendPort"
 $BackendOrigin = "http://127.0.0.1:$BackendPort"
+
+# Pin the backend origin BEFORE any next build: next.config.js reads this
+# env var when the rewrite destination is baked into .next at build time.
+# The manifest is re-verified after the build; a mismatch aborts the launch
+# before any children are spawned.
+$env:MATHMENTOR_BACKEND_ORIGIN = $BackendOrigin
+
 Write-Host ""
 Write-Host "Frontend: $FrontendOrigin"
 Write-Host "Backend:  $BackendOrigin"
 Write-Host ""
+
+# --- Frontend artifact check (manifest-first, never blindly trust .next) ---
+# Expected: exactly one /api/:path* rewrite whose destination is
+# "$BackendOrigin/api/:path*". A missing, malformed or mismatched manifest
+# forces a rebuild; the build is then re-checked before any children spawn.
+$ExpectedRewriteDestination = "$BackendOrigin/api/:path*"
+$ManifestPath = Join-Path $Frontend '.next/routes-manifest.json'
+
+
+function Get-RewriteEntries {
+    param($Manifest)
+    if ($null -eq $Manifest) { return @() }
+    $rewrites = $Manifest.rewrites
+    if ($null -eq $rewrites) { return @() }
+    if ($rewrites -is [array]) {
+        $entries = @()
+        foreach ($e in $rewrites) {
+            if ($e -and $e.source -and $e.destination) { $entries += $e }
+        }
+        return $entries
+    }
+    if ($rewrites.source -and $rewrites.destination) {
+        return @($rewrites)
+    }
+    $entries = @()
+    foreach ($key in @('beforeFiles','afterFiles','fallback')) {
+        $part = $rewrites.$key
+        if ($null -eq $part) { continue }
+        foreach ($e in @($part)) {
+            if ($e -and $e.source -and $e.destination) { $entries += $e }
+        }
+    }
+    return $entries
+}
+
+function Test-RewriteManifest {
+    param([string]$ManifestPath, [string]$ExpectedDestination, [string]$Source = '/api/:path*')
+    if ($null -eq $ManifestPath -or $ManifestPath -eq '' -or -not (Test-Path -LiteralPath $ManifestPath)) {
+        return @{ ok = $false; reason = '.next/routes-manifest.json not found'; matched = @() }
+    }
+    $raw = Get-Content -Raw -LiteralPath $ManifestPath
+    $json = $null
+    try {
+        $json = $raw | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        return @{ ok = $false; reason = ".next/routes-manifest.json is not valid JSON: $($_.Exception.Message)"; matched = @() }
+    }
+    if ($null -eq $json) {
+        return @{ ok = $false; reason = '.next/routes-manifest.json is empty or unreadable'; matched = @() }
+    }
+    $entries = Get-RewriteEntries -Manifest $json
+    $matched = @($entries | Where-Object { $_.source -eq $Source })
+    if ($matched.Count -ne 1) {
+        return @{ ok = $false; reason = "expected exactly one '$Source' rewrite, found $($matched.Count)"; matched = $matched }
+    }
+    $dest = ''
+    if ($matched[0].destination) { $dest = [string]$matched[0].destination }
+    if ($dest -ne $ExpectedDestination) {
+        return @{ ok = $false; reason = "rewrite destination mismatch: got '$dest', expected '$ExpectedDestination'"; matched = $matched }
+    }
+    return @{ ok = $true; reason = ''; matched = $matched }
+}
 
 # --- Prerequisites ------------------------------------------------------------
 $Python = Join-Path $Repo '.venv\Scripts\python.exe'
@@ -101,12 +170,33 @@ if (-not (Test-Path $NextCli)) {
     Pop-Location
 }
 
-if ($Build -or -not (Test-Path (Join-Path $Frontend '.next'))) {
+$needsBuild = $Build -or -not (Test-Path (Join-Path $Frontend '.next'))
+if (-not $needsBuild) {
+    $preCheck = Test-RewriteManifest -ManifestPath $ManifestPath -ExpectedDestination $ExpectedRewriteDestination
+    if (-not $preCheck.ok) {
+        Write-Host "Frontend artifact does not match the chosen backend origin ($($preCheck.reason)) - rebuilding."
+        $needsBuild = $true
+    }
+}
+
+if ($needsBuild) {
     Write-Host 'Building frontend...'
+    $env:MATHMENTOR_BACKEND_ORIGIN = $BackendOrigin
     Push-Location $Frontend
     & $Node.Source $NextCli build
     if ($LASTEXITCODE -ne 0) { Pop-Location; Write-Error 'next build failed'; exit 1 }
     Pop-Location
+
+    $postCheck = Test-RewriteManifest -ManifestPath $ManifestPath -ExpectedDestination $ExpectedRewriteDestination
+    if (-not $postCheck.ok) {
+        Write-Host '--- .next/routes-manifest.json ---'
+        Get-Content $ManifestPath -ErrorAction SilentlyContinue
+        Write-Error "Frontend build produced a mismatched /api/:path* rewrite ($($postCheck.reason)); refusing to start (expected exactly one '/api/:path*' rewrite with destination '$ExpectedRewriteDestination')"
+        exit 1
+    }
+    Write-Host "Frontend artifact verified: sole /api/:path* rewrite -> $ExpectedRewriteDestination"
+} else {
+    Write-Host "Frontend artifact verified: sole /api/:path* rewrite -> $ExpectedRewriteDestination"
 }
 
 # Clear previous logs from any prior run
@@ -128,7 +218,7 @@ $env:MATHMENTOR_BACKEND_ORIGIN = $BackendOrigin
 Write-Host "Launching frontend: FilePath=$($Node.Source)  NextCli=$NextCli  Port=$FrontendPort"
 try {
     $FrontendProc = Start-Process -FilePath $Node.Source `
-        -ArgumentList $NextCli,'start','-p',$FrontendPort `
+        -ArgumentList $NextCli,'start','-H','127.0.0.1','-p',$FrontendPort `
         -WorkingDirectory $Frontend -PassThru -WindowStyle Minimized `
         -RedirectStandardOutput $FrontendOutLog -RedirectStandardError $FrontendErrLog
     Write-Host "Frontend PID $($FrontendProc.Id) -- out: $FrontendOutLog | err: $FrontendErrLog"
