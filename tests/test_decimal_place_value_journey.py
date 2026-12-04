@@ -1,8 +1,9 @@
 """FOUND-04L: decimal-place-value API acceptance journey from gate to mastery.
 
-The default graph (v5) activates ``sn.decimal_place_value`` after
-``sn.signed_number_order``. This single integrated contract proves, over public
-routes against a disposable SQLite store:
+``sn.decimal_place_value`` was first introduced in graph v5, after
+``sn.signed_number_order``, and remains activated in the default graph. This
+single integrated contract proves, over public routes against a disposable
+SQLite store:
 
 * GET skill (lesson), POST practice and POST checkpoint answer 403 — the
   skill is known (never 404) but locked until its prerequisite chain is
@@ -193,8 +194,6 @@ def _derived_answers(questions, *, mixed):
 
 
 def test_decimal_place_value_gated_journey(client, store, clock):
-    assert store.graph.version == 5
-
     # --- known but locked behind sn.signed_number_order: 403, never 404 ----
     skill = store.skill(SKILL_ID)
     assert skill is not None, "default graph does not activate sn.decimal_place_value"

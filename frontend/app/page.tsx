@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import DecimalGrid from '../components/DecimalGrid';
 import DiagnosticCard from '../components/DiagnosticCard';
 import FractionStrip from '../components/FractionStrip';
+import MatrixEntryTable, { isBoundValidMatrixEntryTable } from '../components/MatrixEntryTable';
 import PlaceValueTable from '../components/PlaceValueTable';
 import SignedNumberLine from '../components/SignedNumberLine';
 import StudySessionCard from '../components/StudySessionCard';
@@ -693,6 +694,7 @@ export default function Page() {
     const worked = sk.worked_example;
     const numberLine = lesson && isBoundValidNumberLine(lesson.number_line) ? lesson.number_line : null;
     const decimalGrid = lesson && isBoundValidDecimalGrid(lesson.decimal_grid) ? lesson.decimal_grid : null;
+    const matrixTable = lesson && isBoundValidMatrixEntryTable(lesson.matrix_table) ? lesson.matrix_table : null;
     return (
       <div className="lesson">
         <button className="btn btn-ghost btn-sm" onClick={() => setView({ name: 'today' })}>← Today</button>
@@ -717,6 +719,14 @@ export default function Page() {
             ) : decimalGrid ? (
               <div style={{ width: '100%', maxWidth: 300 }}>
                 <DecimalGrid numerator={decimalGrid.numerator} denominator={decimalGrid.denominator} />
+              </div>
+            ) : matrixTable ? (
+              <div style={{ width: '100%', maxWidth: 340, minWidth: 0 }}>
+                <MatrixEntryTable
+                  entries={matrixTable.entries}
+                  targetRow={matrixTable.target_row}
+                  targetColumn={matrixTable.target_column}
+                />
               </div>
             ) : (
               <span className="visual">{lesson.visual}</span>

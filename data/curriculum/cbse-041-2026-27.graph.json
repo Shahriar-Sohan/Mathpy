@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -164,6 +164,29 @@
         "profile": "cbse-041-2026-27-grade12",
         "year": 2026,
         "section": "Class XII - Unit II (Algebra): 2. Determinants (2x2)",
+        "page": "7",
+        "formative_only": false,
+        "required": true
+      }
+    },
+    {
+      "id": "sn.unit-ii.matrix-entry",
+      "title": "Reading matrix entries",
+      "strand": "unit-ii",
+      "prerequisites": [
+        "sn.signed_number_order"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "matrix_entry",
+        "context": "matrix entries",
+        "min_value": 2,
+        "max_value": 3
+      },
+      "source": {
+        "profile": "cbse-041-2026-27-grade12",
+        "year": 2026,
+        "section": "Class XII - Unit II (Algebra): 1. Matrices (entry notation)",
         "page": "7",
         "formative_only": false,
         "required": true
@@ -1172,6 +1195,116 @@
         "value": "0.50"
       },
       "seed": 86
+    },
+    {
+      "id": "q.matrix_entry.1",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: [-5, -6, 9]. Row 2: [-3, 0, 4]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 3? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "4"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.matrix_entry.2",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: [2, 0, 7]. Row 2: [5, -8, -6]. Row 3: [-2, -5, -9]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 3? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "-6"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.matrix_entry.3",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: [4, 4, -9]. Row 2: [1, 0, 8]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 2? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.matrix_entry.4",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 2 columns. Row 1: [0, 5]. Row 2: [7, -2]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 1? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "7"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.matrix_entry.5",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: [-9, 2, 0]. Row 2: [0, -2, -1]. Row 3: [-8, 4, 2]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 2? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "-2"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.matrix_entry.6",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: [6, 2, 0]. Row 2: [4, -6, -4]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 1, column 3? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 6
+    },
+    {
+      "id": "q.matrix_entry.7",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 3 rows and 3 columns. Row 1: [-6, 0, -7]. Row 2: [1, -6, 5]. Row 3: [9, 0, -5]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 3, column 3? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "-5"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.matrix_entry.8",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 3 rows and 2 columns. Row 1: [4, 0]. Row 2: [4, -7]. Row 3: [-9, -8]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 1, column 2? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "0"
+      },
+      "seed": 8
+    },
+    {
+      "id": "q.matrix_entry.9",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: [5, 0, -3]. Row 2: [8, -1, -6]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 2? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "-1"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.matrix_entry.10",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "kind": "matrix_entry",
+      "prompt": "A matrix has 2 rows and 3 columns. Row 1: [0, -6, 0]. Row 2: [-3, 6, -1]. Rows are numbered from 1 starting at the top, and columns are numbered from 1 starting at the left. What is the entry in row 2, column 1? Give the exact integer.",
+      "answer": {
+        "kind": "integer",
+        "value": "-3"
+      },
+      "seed": 10
     }
   ],
   "checkpoints": [
@@ -1315,6 +1448,24 @@
         "q.decimal_place_value.47",
         "q.decimal_place_value.51",
         "q.decimal_place_value.86"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.matrix-entry",
+      "skill_id": "sn.unit-ii.matrix-entry",
+      "question_ids": [
+        "q.matrix_entry.1",
+        "q.matrix_entry.2",
+        "q.matrix_entry.3",
+        "q.matrix_entry.4",
+        "q.matrix_entry.5",
+        "q.matrix_entry.6",
+        "q.matrix_entry.7",
+        "q.matrix_entry.8",
+        "q.matrix_entry.9",
+        "q.matrix_entry.10"
       ],
       "min_correct": 8,
       "total": 10

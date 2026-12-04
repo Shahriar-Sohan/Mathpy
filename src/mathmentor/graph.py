@@ -33,6 +33,7 @@ from .contracts import (
 from .content import ANSWER_INTENT_FOR_FAMILY, SUPPORTED_FAMILIES
 from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR
+from .matrix_entry import MAX_DIMENSION, MIN_DIMENSION
 from .place_value import MAX_DIGITS, MIN_DIGITS
 from .grading import parse_numeric
 
@@ -45,6 +46,7 @@ QUESTION_KINDS = (
     "place_value",
     "signed_number_order",
     "decimal_place_value",
+    "matrix_entry",
 )
 ANSWER_KINDS = ("integer", "fraction", "expression")
 SKILL_STATUSES = ("playable", "pending")
@@ -222,6 +224,28 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
         _require(
             min_groups is None and max_groups is None,
             f"{field} must not carry min_groups/max_groups for family decimal_place_value",
+        )
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
+    if family == "matrix_entry":
+        # The declared dimension envelope is fixed: exactly 2..3.
+        _require(
+            min_value == MIN_DIMENSION,
+            f"{field}.min_value (dimension) must be {MIN_DIMENSION}",
+        )
+        _require(
+            max_value == MAX_DIMENSION,
+            f"{field}.max_value (dimension) must be {MAX_DIMENSION}",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family matrix_entry",
         )
         return ExerciseSpec(
             family=family,

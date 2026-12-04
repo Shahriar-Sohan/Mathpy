@@ -8,12 +8,20 @@ the honest pending/partial/verified-playable semantics:
 * no official Grade XII outcome may be claimed verified-playable without
   non-empty, resolvable evidence;
 * pending outcomes must carry empty evidence — no invented coverage;
-* no official Grade XII outcome is fully verified today. The Determinants
-  outcome (out.grade12-ii-2) is **partial**: only the atomic 2x2 determinant
-  suboutcome (out.grade12-ii-2.det-2x2) is verified-playable, delivered by
-  sn.unit-ii.determinant-2x2 — never wider matrix coverage. Every other
-  atomic suboutcome (3x3, minors, co-factors, area of a triangle, adjoint/
-  inverse, system consistency, system solving) is pending;
+* no official Grade XII outcome is fully verified today. Two outcomes are
+  **partial** and none is fully verified:
+  - out.grade12-ii-1 (Matrices): only the atomic entry-notation suboutcome
+    (out.grade12-ii-1.entry-notation) is verified-playable, delivered by
+    sn.unit-ii.matrix-entry — never wider matrix coverage. Every other
+    atomic suboutcome (the concept beyond this slice, equality and types
+    incl. zero/identity, transpose/symmetric/skew, addition/multiplication/
+    scalar multiplication and simple properties, non-commutativity and
+    zero-product, invertibility with the uniqueness proof) is pending;
+  - out.grade12-ii-2 (Determinants): only the atomic 2x2 determinant
+    suboutcome (out.grade12-ii-2.det-2x2) is verified-playable, delivered
+    by sn.unit-ii.determinant-2x2 — never wider matrix coverage. Every
+    other atomic suboutcome (3x3, minors, co-factors, area of a triangle,
+    adjoint/inverse, system consistency, system solving) is pending;
 * a computed coverage summary must agree exactly with the stored summary —
   zero full Grade XII chapters are covered today;
 * provenance (profile, source URL, pages) must be honest and consistent.
@@ -43,6 +51,20 @@ EXPECTED_DETERMINANT_SUB_IDS = [
     "out.grade12-ii-2.adjoint-inverse",
     "out.grade12-ii-2.system-consistency",
     "out.grade12-ii-2.system-solving",
+]
+
+MATRICES_OUTCOME_ID = "out.grade12-ii-1"
+MATRIX_ENTRY_SUB_ID = "out.grade12-ii-1.entry-notation"
+MATRIX_ENTRY_SKILL_ID = "sn.unit-ii.matrix-entry"
+MATRIX_ENTRY_CHECKPOINT_ID = "ckpt.matrix-entry"
+EXPECTED_MATRICES_SUB_IDS = [
+    "out.grade12-ii-1.entry-notation",
+    "out.grade12-ii-1.concept-order",
+    "out.grade12-ii-1.equality-types",
+    "out.grade12-ii-1.transpose-symmetric-skew",
+    "out.grade12-ii-1.operations-properties",
+    "out.grade12-ii-1.noncommutativity-zero-product",
+    "out.grade12-ii-1.invertibility-uniqueness",
 ]
 
 FULL_OUTCOME_STATUSES = ("pending", "partial", "verified-playable")
@@ -524,7 +546,7 @@ def test_no_verified_suboutcome_claimed_anywhere_else():
     outcome may carry verified evidence or suboutcomes."""
     m = _load_manifest()
     for o in _outcomes(m):
-        if o["id"] == DETERMINANTS_OUTCOME_ID:
+        if o["id"] in (MATRICES_OUTCOME_ID, DETERMINANTS_OUTCOME_ID):
             continue
         assert o["status"] == "pending"
         assert o["evidence"]["skills"] == []
@@ -546,10 +568,10 @@ def test_summary_block_matches_computed_truth():
     assert stored["fully_covered_outcome_ids"] == []
     assert stored["outcomes_verified"] == 0
     # delivered atomic suboutcomes reveal the exact scope
-    assert stored["delivered_suboutcome_ids"] == [DETERMINANT_2X2_SUB_ID]
-    assert stored["suboutcomes_verified"] == 1
-    assert stored["suboutcomes_pending"] == 7
-    assert stored["partially_covered_outcome_ids"] == [DETERMINANTS_OUTCOME_ID]
+    assert stored["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, DETERMINANT_2X2_SUB_ID]
+    assert stored["suboutcomes_verified"] == 2
+    assert stored["suboutcomes_pending"] == 13
+    assert stored["partially_covered_outcome_ids"] == [MATRICES_OUTCOME_ID, DETERMINANTS_OUTCOME_ID]
 
 
 def test_machine_read_parent_status_cannot_imply_full_chapter():
@@ -562,12 +584,13 @@ def test_machine_read_parent_status_cannot_imply_full_chapter():
     assert parent["status"] not in ("verified-playable", "playable")
     assert summary["full_chapters_covered"] == 0
     assert summary["fully_covered_outcome_ids"] == []
-    assert summary["outcomes_partial"] == 1
+    assert summary["outcomes_partial"] == 2
     assert summary["outcomes_verified"] == 0
-    # delivered suboutcomes are the 2x2 only — no wider claim
-    assert summary["delivered_suboutcome_ids"] == [DETERMINANT_2X2_SUB_ID]
+    # delivered suboutcomes are the entry-notation slice and the 2x2
+    # determinant only — no wider claim
+    assert summary["delivered_suboutcome_ids"] == [MATRIX_ENTRY_SUB_ID, DETERMINANT_2X2_SUB_ID]
     # pending suboutcomes list the remaining syllabus content
-    assert len(summary["pending_suboutcome_ids"]) == 7
+    assert len(summary["pending_suboutcome_ids"]) == 13
 
 
 def test_summary_negative_tests_reject_inconsistent_summaries():
@@ -624,6 +647,20 @@ def test_summary_negative_tests_reject_inconsistent_summaries():
         }
     assert _issues(_smuggle_parent_evidence), "a partial parent carrying evidence must be rejected"
 
+    # (g) Matrices parent flipped to verified-playable (the old overclaim pattern)
+    def _claim_matrices(mm):
+        _outcome_by_id(mm, MATRICES_OUTCOME_ID)["status"] = "verified-playable"
+    assert _issues(_claim_matrices), "a Matrices parent claiming verified-playable must be rejected"
+
+    # (h) a verified Matrices suboutcome with an unknown skill reference
+    def _matrices_bad_ref(mm):
+        parent = _outcome_by_id(mm, MATRICES_OUTCOME_ID)
+        parent["suboutcomes"][0]["evidence"] = {
+            "skills": ["sn.does-not-exist"],
+            "checkpoints": [MATRIX_ENTRY_CHECKPOINT_ID],
+        }
+    assert _issues(_matrices_bad_ref), "a Matrices verified suboutcome with an unknown skill must be rejected"
+
     # the untampered manifest is clean
     assert find_summary_issues(m) == []
     assert _stored_summary_issues(m) == []
@@ -633,6 +670,89 @@ def test_manifest_consistency_checker_returns_zero_issues_on_clean_manifest():
     m = _load_manifest()
     assert find_summary_issues(m) == []
     assert _stored_summary_issues(m) == []
+
+
+# --- honest partial Matrices baseline (regression-pinned) -----------------
+
+def test_matrices_parent_outcome_is_partial_not_verified():
+    """Machine reading of the parent status must NOT imply whole-chapter
+    coverage. The Matrices outcome is partial: the entry-notation atomic
+    suboutcome is delivered, everything else is pending."""
+    m = _load_manifest()
+    parent = _outcome_by_id(m, MATRICES_OUTCOME_ID)
+    assert parent["status"] == "partial", (
+        f"Matrices outcome must be partial, not {parent['status']!r}"
+    )
+    assert parent["status"] != "verified-playable"
+    # parent-level evidence is empty — delivery is carried by the suboutcome
+    assert parent["evidence"]["skills"] == []
+    assert parent["evidence"]["checkpoints"] == []
+    # parent notes must not claim anything beyond the entry-notation slice
+    assert "entry-notation" in parent["notes"]
+    assert "not covered" in parent["notes"].lower()
+
+
+def test_matrix_entry_suboutcomes_exact_scope():
+    """Only the exact entry-notation slice is delivered. The remaining
+    syllabus content is pending, atomic, and evidence-free."""
+    m = _load_manifest()
+    parent = _outcome_by_id(m, MATRICES_OUTCOME_ID)
+    subs = parent["suboutcomes"]
+    assert [s["id"] for s in subs] == EXPECTED_MATRICES_SUB_IDS
+
+    by_id = {s["id"]: s for s in subs}
+
+    delivered = by_id[MATRIX_ENTRY_SUB_ID]
+    assert delivered["status"] == "verified-playable"
+    assert delivered["evidence"]["skills"] == [MATRIX_ENTRY_SKILL_ID]
+    assert delivered["evidence"]["checkpoints"] == [MATRIX_ENTRY_CHECKPOINT_ID]
+
+    for sid, s in by_id.items():
+        if sid == MATRIX_ENTRY_SUB_ID:
+            continue
+        assert s["status"] == "pending", f"suboutcome {sid!r} must be pending"
+        assert s["evidence"]["skills"] == []
+        assert s["evidence"]["checkpoints"] == []
+        assert "No playable" in s["notes"]
+        # every pending suboutcome inherits parent provenance
+        assert s["source"] == parent["source"]
+
+
+def test_matrix_entry_evidence_refs_resolve_to_playable_delivery_chain():
+    """The delivered entry-notation suboutcome must reference real, live
+    delivery evidence: a playable graph skill, its lesson, its worked
+    example, a working generator, and a resolving checkpoint."""
+    m = _load_manifest()
+    parent = _outcome_by_id(m, MATRICES_OUTCOME_ID)
+    graph = _load_graph()
+
+    for s in parent["suboutcomes"]:
+        if s["status"] != "verified-playable":
+            continue
+        skills = s["evidence"]["skills"]
+        checkpoints = s["evidence"]["checkpoints"]
+        assert skills, f"{s['id']} verified but lists no skills"
+        assert checkpoints, f"{s['id']} verified but lists no checkpoints"
+        for sid in skills:
+            assert sid in graph.skills, f"{s['id']}: unknown skill {sid!r}"
+            skill = graph.skills[sid]
+            assert skill.status == "playable", f"{s['id']}: skill {sid!r} is not playable"
+            assert skill.exercise_spec is not None
+            assert skill.exercise_spec.family in SUPPORTED_FAMILIES
+            assert sid in LESSONS, f"{s['id']}: skill {sid!r} has no lesson"
+            assert LESSONS[sid].get("steps"), f"{s['id']}: lesson for {sid!r} has no steps"
+            assert sid in WORKED_EXAMPLES, f"{s['id']}: skill {sid!r} has no worked example"
+            assert WORKED_EXAMPLES[sid].get("prompt") and WORKED_EXAMPLES[sid].get("answer")
+            q = generate_question(skill.exercise_spec, 1)
+            assert q.prompt and q.answer.value
+        for cid in checkpoints:
+            assert cid in graph.checkpoints, f"{s['id']}: unknown checkpoint {cid!r}"
+            ckpt = graph.checkpoints[cid]
+            assert ckpt.skill_id in skills, f"{s['id']}: checkpoint {cid!r} belongs to another skill"
+            assert ckpt.min_correct >= 1
+            assert ckpt.total == len(ckpt.question_ids)
+            for qid in ckpt.question_ids:
+                assert qid in graph.questions, f"{s['id']}: checkpoint {cid!r} references unknown question {qid!r}"
 
 
 def test_xi_graph_pending_skills_are_not_claimed_as_grade12_coverage():

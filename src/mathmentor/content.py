@@ -57,6 +57,13 @@ The following families are supported:
   an equivalent exact fraction (including its reduced form) is accepted. The
   spec's min_value/max_value describe the fixed denominator envelope (exactly
   10..100), not realistic ranges.
+* ``matrix_entry`` — learner is shown a 2-3 by 2-3 matrix with explicitly
+  labelled rows and asked for the entry at a stated one-based row and column
+  (bounded by the spec's min/max dimension bounds, exactly 2..3). Generation
+  delegates to the verified ``matrix_entry.generate_matrix_entry`` generator;
+  the exact integer ``answer_literal`` is graded by the shared exact numeric
+  grader. The spec's min_value/max_value describe the fixed dimension envelope
+  (exactly 2..3), not entry bounds.
 
 The module rejects an unknown family or malformed bounds with
 ``GraphValidationError`` instead of degrading.
@@ -71,6 +78,7 @@ from .errors import GraphValidationError
 from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR, generate_fraction_parts
 from .place_value import MAX_DIGITS, MIN_DIGITS, generate_place_value
 from .decimal_place_value import generate_decimal_place_value
+from .matrix_entry import MAX_DIMENSION, MIN_DIMENSION, generate_matrix_entry
 from .signed_number_order import generate_signed_number_order
 
 SUPPORTED_FAMILIES = (
@@ -82,6 +90,7 @@ SUPPORTED_FAMILIES = (
     "place_value",
     "signed_number_order",
     "decimal_place_value",
+    "matrix_entry",
 )
 _MAX_ITEMS = 999_999
 
@@ -236,6 +245,27 @@ def _validate_spec(spec: ExerciseSpec) -> None:
         if spec.min_groups is not None or spec.max_groups is not None:
             raise GraphValidationError(
                 "decimal_place_value spec must not carry min_groups/max_groups"
+            )
+    elif spec.family == "matrix_entry":
+        # bool is an int subclass; reject it explicitly rather than treating
+        # True/False as dimension bounds.
+        if isinstance(spec.min_value, bool) or isinstance(spec.max_value, bool):
+            raise GraphValidationError(
+                "matrix_entry min_value/max_value must be integers, not booleans"
+            )
+        # The fixed dimension envelope is exactly 2..3: the generator draws
+        # only 2- or 3-row/column matrices, so no other choice is allowed.
+        if spec.min_value != MIN_DIMENSION:
+            raise GraphValidationError(
+                f"matrix_entry min_value (dimension) must be {MIN_DIMENSION}"
+            )
+        if spec.max_value != MAX_DIMENSION:
+            raise GraphValidationError(
+                f"matrix_entry max_value (dimension) must be {MAX_DIMENSION}"
+            )
+        if spec.min_groups is not None or spec.max_groups is not None:
+            raise GraphValidationError(
+                "matrix_entry spec must not carry min_groups/max_groups"
             )
     else:
         if spec.min_groups is not None or spec.max_groups is not None:
@@ -470,6 +500,21 @@ def generate_question(spec: ExerciseSpec, seed: int) -> Question:
             seed=seed,
         )
 
+    if spec.family == "matrix_entry":
+        # CBSE12-MAT-01A's generator owns the deterministic choices and the
+        # exact authored prompt; this module only maps them onto the Question
+        # contract. Seeds are normal bounded ints internally, so their decimal
+        # form is a stable, short generator seed.
+        parts = generate_matrix_entry(str(seed))
+        return Question(
+            id=f"q.matrix_entry.{seed}",
+            skill_id="",
+            kind="matrix_entry",
+            prompt=parts.prompt,
+            answer=AnswerSpec(kind="integer", value=parts.answer_literal),
+            seed=seed,
+        )
+
     h = _hash_int(f"{spec.family}:{seed}")
 
     if spec.family == "count_items":
@@ -556,6 +601,7 @@ ANSWER_KIND_FOR_FAMILY = {
     "place_value": "integer",
     "signed_number_order": "integer",
     "decimal_place_value": "fraction",
+    "matrix_entry": "integer",
 }
 
 # Explicit, prompt-scoped answer-form intents authored per family. A family

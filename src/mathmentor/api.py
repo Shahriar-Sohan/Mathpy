@@ -37,6 +37,11 @@ from .decimal_place_value_lesson import (
     DECIMAL_PLACE_VALUE_LESSON,
     DECIMAL_PLACE_VALUE_WORKED_EXAMPLE,
 )
+from .matrix_entry_lesson import (
+    MATRIX_ENTRY_HINTS,
+    MATRIX_ENTRY_LESSON,
+    MATRIX_ENTRY_WORKED_EXAMPLE,
+)
 from .python_lab import LABS, get_lab, trace_program
 
 from .diagnostic import (
@@ -157,6 +162,7 @@ LESSONS: Dict[str, Dict[str, Any]] = {
     "sn.place_value": PLACE_VALUE_LESSON,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_LESSON,
     "sn.decimal_place_value": DECIMAL_PLACE_VALUE_LESSON,
+    "sn.unit-ii.matrix-entry": MATRIX_ENTRY_LESSON,
 }
 
 WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
@@ -215,6 +221,7 @@ WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
     "sn.place_value": PLACE_VALUE_WORKED_EXAMPLE,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_WORKED_EXAMPLE,
     "sn.decimal_place_value": DECIMAL_PLACE_VALUE_WORKED_EXAMPLE,
+    "sn.unit-ii.matrix-entry": MATRIX_ENTRY_WORKED_EXAMPLE,
 }
 
 HINTS: Dict[str, List[str]] = {
@@ -246,6 +253,7 @@ HINTS: Dict[str, List[str]] = {
     "sn.place_value": PLACE_VALUE_HINTS,
     "sn.signed_number_order": SIGNED_NUMBER_ORDER_HINTS,
     "sn.decimal_place_value": DECIMAL_PLACE_VALUE_HINTS,
+    "sn.unit-ii.matrix-entry": MATRIX_ENTRY_HINTS,
 }
 
 
