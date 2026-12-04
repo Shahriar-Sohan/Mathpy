@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DiagnosticCard from '../components/DiagnosticCard';
+import FractionStrip from '../components/FractionStrip';
 import StudySessionCard from '../components/StudySessionCard';
 import {
   apiFetch,
@@ -36,6 +37,21 @@ function formatWhen(iso: string | null): string {
   } catch {
     return iso;
   }
+}
+
+// Equal-parts strip is shown only when the authored metadata is present and bound-valid
+// (integers, denominator 2..12, 0 <= numerator <= denominator). Anything else falls back
+// to the lesson's original visual text.
+function isBoundValidFractionStrip(strip: { numerator: number; denominator: number } | undefined | null): strip is { numerator: number; denominator: number } {
+  if (!strip || typeof strip !== 'object') return false;
+  const { numerator, denominator } = strip;
+  return (
+    typeof numerator === 'number' && typeof denominator === 'number' &&
+    Number.isFinite(numerator) && Number.isFinite(denominator) &&
+    Number.isInteger(numerator) && Number.isInteger(denominator) &&
+    denominator >= 2 && denominator <= 12 &&
+    numerator >= 0 && numerator <= denominator
+  );
 }
 
 function skillTitle(state: StateResponse | null, id: string): string {
@@ -597,7 +613,13 @@ export default function Page() {
         {lesson ? (
           <div className="card">
             <div className="section-title">Visual</div>
-            <span className="visual">{lesson.visual}</span>
+            {isBoundValidFractionStrip(lesson.fraction_strip) ? (
+              <div style={{ width: '100%', maxWidth: 520 }}>
+                <FractionStrip numerator={lesson.fraction_strip.numerator} denominator={lesson.fraction_strip.denominator} />
+              </div>
+            ) : (
+              <span className="visual">{lesson.visual}</span>
+            )}
             <div className="section-title">Steps</div>
             <ol className="steps">{lesson.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           </div>

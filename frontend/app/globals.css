@@ -123,9 +123,10 @@ body {
 .visual { font-size: 22px; letter-spacing: 4px; font-variant-numeric: tabular-nums; padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; display: block; overflow-x: auto; white-space: nowrap; }
 .example { border-left: 3px solid var(--accent); background: var(--bg-2); border-radius: 0 10px 10px 0; padding: 12px 14px; margin: 12px 0; }
 
-.practice-layout { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.practice-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.practice-layout > * { min-width: 0; }
 @media (min-width: 880px) {
-  .practice-layout { grid-template-columns: 1fr 300px; align-items: start; }
+  .practice-layout { grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }
 }
 .prompt-box { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; padding: 18px; }
 .answer-row { display: flex; gap: 10px; flex-wrap: wrap; }

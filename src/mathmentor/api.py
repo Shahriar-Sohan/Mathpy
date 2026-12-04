@@ -127,6 +127,18 @@ LESSONS: Dict[str, Dict[str, Any]] = {
         ],
         "why": "The determinant is the signed area of the unit parallelogram the two column vectors span — for a 2x2 matrix it is the building block for invertibility, adjoint/inverse, and linear systems.",
     },
+    "sn.fraction_parts": {
+        "title": "Fractions as equal parts",
+        "visual": "One strip: 4 equal parts, 2 shaded.",
+        "fraction_strip": {"numerator": 2, "denominator": 4},
+        "steps": [
+            "Identify the whole and check how it is split: every section must be exactly the same size — unequal pieces cannot be counted this way.",
+            "Count all the equal sections of this whole. That total is the denominator — how many equal parts make up this whole.",
+            "Count the shaded (selected) sections. That is the numerator — how many of the equal parts you selected.",
+            "Write the fraction with the numerator on top and the denominator on the bottom: 2 of 4 equal parts is 2/4.",
+        ],
+        "why": "A fraction is a portion of one whole: a row of equal-sized pixels, the selected ones shaded, shows exactly how much of that whole is chosen. It is a picture of a portion of a whole — not a score, a grade, or exam provenance.",
+    },
 }
 
 WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
@@ -171,6 +183,17 @@ WORKED_EXAMPLES: Dict[str, Dict[str, Any]] = {
         ],
         "answer": "7",
     },
+    "sn.fraction_parts": {
+        "title": "Example: grouping equal pairs",
+        "prompt": "One whole strip is split into 4 equal sections, and 2 of those sections are shaded. What fraction of the whole strip is shaded?",
+        "steps": [
+            "Start with the whole strip: 4 equal sections, with 2 of them shaded.",
+            "Group the 4 equal parts into 2 equal pairs of 2.",
+            "The 2 shaded parts make up exactly one of those two equal pairs.",
+            "So the shaded amount is one of two equal halves: 2/4 = 1/2.",
+        ],
+        "answer": "2/4",
+    },
 }
 
 HINTS: Dict[str, List[str]] = {
@@ -193,6 +216,11 @@ HINTS: Dict[str, List[str]] = {
         "Identify the four entries of the matrix: a (top-left), b (top-right), c (bottom-left), d (bottom-right).",
         "Multiply the diagonal entries (a*d) and the off-diagonal entries (b*c) separately.",
         "Subtract the off-diagonal product from the diagonal product: a*d - b*c. Report the exact integer — it can be negative.",
+    ],
+    "sn.fraction_parts": [
+        "Identify the whole and the equal splits: what is the whole, and is it divided into equal sections of the same size?",
+        "Count all the equal parts first, then count the shaded ones.",
+        "Place the shaded count above the total count as a fraction, then verify it makes sense — the shaded part cannot be larger than the whole.",
     ],
 }
 

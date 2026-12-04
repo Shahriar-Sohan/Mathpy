@@ -12,12 +12,14 @@ UTC date.
 Layout of the ten questions:
 * Position 0 is the application item — a genuine contextual transfer
   question for the skill (e.g. counting robot inventory and comparing
-  capacity, or equal groups in packed robot parts) with an independently
-  generated answer.
+  capacity, equal groups in packed robot parts, or a robot sensor panel with
+  equal sensing zones) with an independently generated answer.
 * Positions 1..9 are standard generated questions.
 * For a *confirmation*, positions 1..9 use alternate contexts/templates (not
   the spec's nominal context) and every prompt — including the application
-  item — must differ from the passing checkpoint's prompts.
+  item — must differ from the passing checkpoint's prompts. For the
+  ``fraction_parts`` family the application item is a robot sensor panel and
+  confirmation questions use an original whole-board grid-row wording.
 
 This module is pure logic and never touches the database; the Store layer
 is responsible for persistence. Tests drive the clock via injection.
@@ -37,6 +39,7 @@ from .content import (
 )
 from .contracts import AnswerSpec, ExerciseSpec
 from .errors import GraphValidationError
+from .fraction_parts import FractionParts, MAX_SEED_CHARS, generate_fraction_parts
 from .grading import grade_answer_spec
 
 MAX_SEED = 1_000_000
@@ -86,6 +89,16 @@ def _confirmation_context_pool(family: str):
         return DETERMINANT_CONFIRMATION_CONTEXTS
     return CONFIRMATION_CONTEXTS
 
+
+# Stage-separated seed strings for the fraction_parts generator. That
+# generator takes a short string seed (at most MAX_SEED_CHARS characters), so
+# each checkpoint stage derives a bounded string from the server integer seed
+# instead of passing the integer itself. Separation keeps the application
+# transfer and the later confirmation draws independent while the server seed
+# remains the only entropy source.
+_FRACTION_SEED_PREFIX = "mathmentor.checkpoint.fraction_parts.v1"
+_FRACTION_CONFIRMATION_STAGE = "confirmation"
+
 _TRANSFER_SPARE_SLOTS = 10  # spare shelf slots generated in 1..10
 
 
@@ -102,11 +115,56 @@ def _hash_int(text: str) -> int:
 
 
 def _validate_generation_spec(spec: ExerciseSpec) -> None:
-    if spec.family not in ("count_items", "equal_groups", "symbolic_equivalence", "determinant_2x2"):
+    if spec.family not in (
+        "count_items",
+        "equal_groups",
+        "symbolic_equivalence",
+        "determinant_2x2",
+        "fraction_parts",
+    ):
         raise GraphValidationError(
             f"unknown exercise family {spec.family!r}; "
-            "expected one of ('count_items', 'equal_groups', 'symbolic_equivalence', 'determinant_2x2')"
+            "expected one of ('count_items', 'equal_groups', "
+            "'symbolic_equivalence', 'determinant_2x2', 'fraction_parts')"
         )
+
+
+def _fraction_seed(stage: str, seed: int) -> str:
+    """Bounded, stage-separated generator seed string for a fraction stage.
+
+    ``stage`` names the checkpoint stage (e.g. ``"transfer:standard"`` or
+    ``"confirmation"``); the server-provided integer seed stays the only
+    entropy source. The result must fit the generator's string-seed bound.
+    """
+    seed_text = f"{_FRACTION_SEED_PREFIX}:{stage}:{seed}"
+    if len(seed_text) > MAX_SEED_CHARS:
+        raise GraphValidationError(
+            f"fraction_parts checkpoint seed exceeds {MAX_SEED_CHARS} characters"
+        )
+    return seed_text
+
+
+def _generate_fraction_question(
+    spec: ExerciseSpec, seed: int, *, stage: str
+) -> FractionParts:
+    """Generate a fraction question for one checkpoint stage.
+
+    Transfer and confirmation bypass ``generate_question``, so the spec's
+    denominator bounds are validated here explicitly (the generator rejects
+    malformed bounds with ``ValueError``; checkpoint callers consistently see
+    ``GraphValidationError``). ``min_groups``/``max_groups`` are never valid
+    for this family.
+    """
+    if spec.min_groups is not None or spec.max_groups is not None:
+        raise GraphValidationError(
+            "fraction_parts spec must not carry min_groups/max_groups"
+        )
+    try:
+        return generate_fraction_parts(
+            _fraction_seed(stage, seed), spec.min_value, spec.max_value
+        )
+    except ValueError as exc:
+        raise GraphValidationError(str(exc)) from exc
 
 
 def _generate_transfer_question(
@@ -167,6 +225,17 @@ def _generate_transfer_question(
         transfer = _determinant_question_dict(spec, private_seed, variant="transfer")
         prompt = transfer["prompt"]
         value = transfer["answer_value"]
+    elif spec.family == "fraction_parts":
+        parts = _generate_fraction_question(
+            spec, seed, stage=f"transfer:{variant}"
+        )
+        prompt = (
+            f"A robot sensor panel has {parts.denominator} equal sensing zones, "
+            f"and {parts.numerator} of the zones are active. "
+            "What fraction of the panel's sensing zones are active? "
+            "Give the exact fraction; an equivalent fraction is accepted."
+        )
+        value = parts.answer_literal
     else:  # pragma: no cover - _validate_generation_spec guarantees this
         raise GraphValidationError(f"unknown exercise family {spec.family!r}")
     out = {
@@ -234,6 +303,17 @@ def _generate_confirmation_question(
         )
         prompt = question["prompt"]
         value_str = question["answer_value"]
+    elif spec.family == "fraction_parts":
+        parts = _generate_fraction_question(
+            spec, seed, stage=_FRACTION_CONFIRMATION_STAGE
+        )
+        prompt = (
+            f"One whole board is a single grid row of {parts.denominator} "
+            f"equally sized tiles, and {parts.numerator} of the tiles are marked. "
+            "What fraction of the whole board is marked? "
+            "Give the exact fraction; an equivalent fraction is accepted."
+        )
+        value_str = parts.answer_literal
     else:  # pragma: no cover - validated upstream
         raise GraphValidationError(f"unknown exercise family {spec.family!r}")
     out = {

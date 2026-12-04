@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "profile": {
     "id": "cbse-041-2026-27",
     "name": "CBSE Class XI Mathematics Syllabus (2026-27)",
@@ -63,6 +63,22 @@
         "max_value": 9,
         "min_groups": 2,
         "max_groups": 5
+      },
+      "source": null
+    },
+    {
+      "id": "sn.fraction_parts",
+      "title": "Fractions as equal parts",
+      "strand": "number-foundations",
+      "prerequisites": [
+        "sn.equal_groups"
+      ],
+      "status": "playable",
+      "exercise_spec": {
+        "family": "fraction_parts",
+        "context": "shaded strip",
+        "min_value": 5,
+        "max_value": 12
       },
       "source": null
     },
@@ -668,6 +684,116 @@
         "value": "45"
       },
       "seed": 10
+    },
+    {
+      "id": "q.fraction_parts.1",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 9 equal sections, and 7 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "7/9"
+      },
+      "seed": 1
+    },
+    {
+      "id": "q.fraction_parts.2",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 7 equal sections, and 4 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "4/7"
+      },
+      "seed": 2
+    },
+    {
+      "id": "q.fraction_parts.3",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 8 equal sections, and 5 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "5/8"
+      },
+      "seed": 3
+    },
+    {
+      "id": "q.fraction_parts.4",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 5 equal sections, and 4 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "4/5"
+      },
+      "seed": 4
+    },
+    {
+      "id": "q.fraction_parts.5",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 7 equal sections, and 1 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "1/7"
+      },
+      "seed": 5
+    },
+    {
+      "id": "q.fraction_parts.7",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 8 equal sections, and 7 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "7/8"
+      },
+      "seed": 7
+    },
+    {
+      "id": "q.fraction_parts.9",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 8 equal sections, and 2 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "2/8"
+      },
+      "seed": 9
+    },
+    {
+      "id": "q.fraction_parts.10",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 11 equal sections, and 1 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "1/11"
+      },
+      "seed": 10
+    },
+    {
+      "id": "q.fraction_parts.11",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 6 equal sections, and 4 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "4/6"
+      },
+      "seed": 11
+    },
+    {
+      "id": "q.fraction_parts.12",
+      "skill_id": "sn.fraction_parts",
+      "kind": "fraction_parts",
+      "prompt": "One whole strip is split into 8 equal sections, and 6 of those sections are shaded. What fraction of the whole strip is shaded? Give the exact fraction; an equivalent fraction is accepted.",
+      "answer": {
+        "kind": "fraction",
+        "value": "6/8"
+      },
+      "seed": 12
     }
   ],
   "checkpoints": [
@@ -739,6 +865,24 @@
         "q.determinant_2x2.8",
         "q.determinant_2x2.9",
         "q.determinant_2x2.10"
+      ],
+      "min_correct": 8,
+      "total": 10
+    },
+    {
+      "id": "ckpt.fraction_parts",
+      "skill_id": "sn.fraction_parts",
+      "question_ids": [
+        "q.fraction_parts.1",
+        "q.fraction_parts.2",
+        "q.fraction_parts.3",
+        "q.fraction_parts.4",
+        "q.fraction_parts.5",
+        "q.fraction_parts.7",
+        "q.fraction_parts.9",
+        "q.fraction_parts.10",
+        "q.fraction_parts.11",
+        "q.fraction_parts.12"
       ],
       "min_correct": 8,
       "total": 10

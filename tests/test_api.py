@@ -73,8 +73,8 @@ def test_state_reports_eligible_locked_and_pending(client):
     assert by_id["sn.unit-ii.symbolic-equivalence"]["lock_reason"] == "locked"
     assert by_id["sn.unit-ii.determinant-2x2"]["eligible"] is False
     assert by_id["sn.unit-ii.determinant-2x2"]["lock_reason"] == "locked"
-    assert body["summary"]["total_skills"] == 11
-    assert body["summary"]["playable_skills"] == 4
+    assert body["summary"]["total_skills"] == 12
+    assert body["summary"]["playable_skills"] == 5
     assert body["summary"]["pending_skills"] == 7
     assert body["eligible"] == ["sn.counting"]
 

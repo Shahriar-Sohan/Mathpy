@@ -32,9 +32,16 @@ from .contracts import (
 )
 from .content import ANSWER_INTENT_FOR_FAMILY, SUPPORTED_FAMILIES
 from .errors import GraphValidationError
+from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR
 from .grading import parse_numeric
 
-QUESTION_KINDS = ("count_items", "equal_groups", "symbolic_equivalence", "determinant_2x2")
+QUESTION_KINDS = (
+    "count_items",
+    "equal_groups",
+    "symbolic_equivalence",
+    "determinant_2x2",
+    "fraction_parts",
+)
 ANSWER_KINDS = ("integer", "fraction", "expression")
 SKILL_STATUSES = ("playable", "pending")
 
@@ -126,6 +133,27 @@ def _validate_exercise_spec(value: Any, field: str) -> ExerciseSpec | None:
                  f"{field} must not carry min_groups/max_groups for family determinant_2x2")
         min_groups = None
         max_groups = None
+        return ExerciseSpec(
+            family=family,
+            context=context,
+            min_value=min_value,
+            max_value=max_value,
+            min_groups=None,
+            max_groups=None,
+        )
+    if family == "fraction_parts":
+        _require(
+            min_value >= MIN_DENOMINATOR,
+            f"{field}.min_value (denominator) must be >= {MIN_DENOMINATOR}",
+        )
+        _require(
+            max_value <= MAX_DENOMINATOR,
+            f"{field}.max_value (denominator) must be <= {MAX_DENOMINATOR}",
+        )
+        _require(
+            min_groups is None and max_groups is None,
+            f"{field} must not carry min_groups/max_groups for family fraction_parts",
+        )
         return ExerciseSpec(
             family=family,
             context=context,

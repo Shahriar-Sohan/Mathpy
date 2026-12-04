@@ -5,7 +5,7 @@ spec (never copied from the syllabus or any source). Generation is fully
 deterministic — the same (spec, seed) always produces the same question —
 via SHA-256 rather than ``random``.
 
-Three families are supported:
+The following families are supported:
 
 * ``count_items`` — learner is shown a drawn set of items and counts them.
 * ``equal_groups`` — learner distributes N = groups x per_group items into
@@ -27,6 +27,13 @@ Three families are supported:
   entries are plain integers in [1, 9], so the determinant stays within
   [-80, 80]. The expected answer is the exact integer literal; grading goes
   through the shared strict numeric grader.
+* ``fraction_parts`` — learner is shown one whole strip split into
+  ``denominator`` equal sections with ``numerator`` of them shaded (both
+  bounded by the spec's min/max denominator bounds, 2..12) and reports the
+  shaded fraction. Generation delegates to the verified
+  ``fraction_parts.generate_fraction_parts`` generator; the exact unreduced
+  ``numerator/denominator`` literal is graded by the shared exact numeric
+  grader, so any equivalent fraction is accepted.
 
 The module rejects an unknown family or malformed bounds with
 ``GraphValidationError`` instead of degrading.
@@ -38,8 +45,15 @@ import re
 
 from .contracts import EXPANDED_INTENT, AnswerSpec, ExerciseSpec, Question
 from .errors import GraphValidationError
+from .fraction_parts import MAX_DENOMINATOR, MIN_DENOMINATOR, generate_fraction_parts
 
-SUPPORTED_FAMILIES = ("count_items", "equal_groups", "symbolic_equivalence", "determinant_2x2")
+SUPPORTED_FAMILIES = (
+    "count_items",
+    "equal_groups",
+    "symbolic_equivalence",
+    "determinant_2x2",
+    "fraction_parts",
+)
 _MAX_ITEMS = 999_999
 
 # Symbolic family bounds (keep the beginner graphs well under the symbolic
@@ -114,6 +128,25 @@ def _validate_spec(spec: ExerciseSpec) -> None:
         if spec.min_groups is not None or spec.max_groups is not None:
             raise GraphValidationError(
                 "determinant_2x2 spec must not carry min_groups/max_groups"
+            )
+    elif spec.family == "fraction_parts":
+        # bool is an int subclass; reject it explicitly rather than treating
+        # True/False as denominator bounds 1/0.
+        if isinstance(spec.min_value, bool) or isinstance(spec.max_value, bool):
+            raise GraphValidationError(
+                "fraction_parts min_value/max_value must be integers, not booleans"
+            )
+        if spec.min_value < MIN_DENOMINATOR:
+            raise GraphValidationError(
+                f"fraction_parts min_value (denominator) must be >= {MIN_DENOMINATOR}"
+            )
+        if spec.max_value > MAX_DENOMINATOR:
+            raise GraphValidationError(
+                f"fraction_parts max_value (denominator) must be <= {MAX_DENOMINATOR}"
+            )
+        if spec.min_groups is not None or spec.max_groups is not None:
+            raise GraphValidationError(
+                "fraction_parts spec must not carry min_groups/max_groups"
             )
     else:
         if spec.min_groups is not None or spec.max_groups is not None:
@@ -287,6 +320,22 @@ def generate_question(spec: ExerciseSpec, seed: int) -> Question:
     _validate_spec(spec)
     if not isinstance(seed, int):
         raise GraphValidationError("seed must be an integer")
+
+    if spec.family == "fraction_parts":
+        # FOUND-01A's generator owns the deterministic choices and the exact
+        # authored prompt; this module only maps them onto the Question
+        # contract. Seeds are normal bounded ints internally, so their decimal
+        # form is a stable, short generator seed.
+        parts = generate_fraction_parts(str(seed), spec.min_value, spec.max_value)
+        return Question(
+            id=f"q.fraction_parts.{seed}",
+            skill_id="",
+            kind="fraction_parts",
+            prompt=parts.prompt,
+            answer=AnswerSpec(kind="fraction", value=parts.answer_literal),
+            seed=seed,
+        )
+
     h = _hash_int(f"{spec.family}:{seed}")
 
     if spec.family == "count_items":
@@ -369,6 +418,7 @@ ANSWER_KIND_FOR_FAMILY = {
     "equal_groups": "integer",
     "symbolic_equivalence": "expression",
     "determinant_2x2": "integer",
+    "fraction_parts": "fraction",
 }
 
 # Explicit, prompt-scoped answer-form intents authored per family. A family
